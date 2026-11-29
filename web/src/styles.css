@@ -1618,3 +1618,15 @@ fieldset.cf-squads legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
   .pu .pu-sources { border-top: 0; border-left: 1px solid var(--border); padding: 0 0 0 16px; max-height: 70vh; overflow: auto; position: sticky; top: 72px; }
   .pu .pu-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Club Awards: "Marking for" session picker. Phone: full-width row under the title; desktop: beside it. */
+.aw-session { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 10px; }
+.aw-session label { font-weight: 700; font-size: .85rem; margin: 0; }
+.aw-session select { flex: 1 1 220px; max-width: 360px; width: auto; }
+.aw-session .small { flex-basis: 100%; }
+.page-head.aw-head { display: block; }
+@media (min-width: 760px) {
+  .page-head.aw-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .aw-head .aw-session { margin: 4px 0 0; max-width: 460px; justify-content: flex-end; }
+  .aw-head .aw-session select { min-width: 300px; }
+  .aw-head .aw-session .small { text-align: right; }
+}

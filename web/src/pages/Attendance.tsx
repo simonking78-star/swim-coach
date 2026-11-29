@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
 import { useClub } from "../club/ClubProvider";
 import { ClubPicker } from "../club/ClubPicker";
-import { LEVEL_NOTE, sectionLevel } from "../lib/access";
+import { canEdit, LEVEL_NOTE, sectionLevel } from "../lib/access";
+import { loadAwardSquads, sessionKey } from "../lib/awards";
 import {
   POOLS, WHOLE_CLUB, applyMark, searchGuests, type GuestCandidate, coachName, loadPlanDistance, totalDistance, fmtDay, loadPlanOptions, loadRegister, loadSquadNames, logEvent,
   loadSlots, markLabel, minutesBetween, nextTickStatus, saveMark, tally, todayLocal,
@@ -562,10 +563,29 @@ function Done({ session, swimmers, onNew }: { session: AttSession; swimmers: Att
         <Link className="tile" to={session.planId ? `/feedback?plan=${session.planId}` : "/feedback"}><span className="tile-icon" aria-hidden="true">📝</span><span className="tile-text"><strong>Feedback</strong><span className="dim">{session.planId ? "Linked to this session's plan" : "Swimmer and squad feedback"}</span></span></Link>
         <Link className="tile" to={session.planId ? `/sessions/${session.planId}` : "/sessions"}><span className="tile-icon" aria-hidden="true">🗓️</span><span className="tile-text"><strong>Session plans</strong><span className="dim">{session.planId ? "This session's plan" : "Plan and archive sessions"}</span></span></Link>
       </div>
+      <AssessAwardsLink session={session} />
       <div className="done-actions">
         <button className="btn" onClick={onNew}>Mark another register</button>
         <Link className="btn" to="/">Home</Link>
       </div>
+    </div>
+  );
+}
+
+/** After a register: open Club Awards limited to the swimmers who were at this session. */
+function AssessAwardsLink({ session }: { session: AttSession }) {
+  const { access } = useAuth();
+  const { clubId } = useClub();
+  const can = canEdit(sectionLevel(access, "awards"));
+  const squads = useQuery({ queryKey: ["aw_squads", clubId], enabled: can && !!clubId, queryFn: () => loadAwardSquads(clubId!) });
+  if (!can) return null;
+  const key = sessionKey(session.date, session.time);
+  const squad = session.squad === WHOLE_CLUB ? null : squads.data?.find(q => q.name === session.squad);
+  if (squad && !squad.club_awards) return null;
+  const to = squad ? `/awards/squad/${squad.id}?session=${encodeURIComponent(key)}` : `/awards?session=${encodeURIComponent(key)}`;
+  return (
+    <div className="next-row">
+      <Link className="tile" to={to}><span className="tile-icon" aria-hidden="true">🎖️</span><span className="tile-text"><strong>Assess Club Awards</strong><span className="dim">Only the swimmers at this session</span></span></Link>
     </div>
   );
 }

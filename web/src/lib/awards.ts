@@ -109,11 +109,26 @@ export class AwardIndex {
 /** One pending change: a score 1-5, or null to clear the mark. */
 export interface MarkChange { swimmer_id: string; outcome_id: string; score: number | null; }
 
-export async function saveMarks(clubId: string, changes: MarkChange[], on: string): Promise<void> {
-  const up = changes.filter(c => c.score != null).map(c => ({ club_id: clubId, swimmer_id: c.swimmer_id, outcome_id: c.outcome_id, score: c.score as number, assessed_on: on }));
+/** The register a mark was assessed at (null = "All swimmers", no session). */
+export interface MarkSession { date: string; time: string; timetableSessionId: string | null; }
+
+export async function saveMarks(clubId: string, changes: MarkChange[], on: string, session: MarkSession | null = null): Promise<void> {
+  // A mark made at a session is dated to that session, and records which session it was.
+  const sessionCols = {
+    assessed_on: session?.date ?? on,
+    session_date: session?.date ?? null,
+    session_time: session ? session.time + ":00" : null,
+    timetable_session_id: session?.timetableSessionId ?? null
+  };
+  const up = changes.filter(c => c.score != null).map(c => ({ club_id: clubId, swimmer_id: c.swimmer_id, outcome_id: c.outcome_id, score: c.score as number, ...sessionCols }));
   const clear = changes.filter(c => c.score == null);
   if (up.length) {
-    const { error } = await sb.from("swimmer_award_outcomes").upsert(up, { onConflict: "club_id,swimmer_id,outcome_id" });
+    let { error } = await sb.from("swimmer_award_outcomes").upsert(up, { onConflict: "club_id,swimmer_id,outcome_id" });
+    // Database without the session columns yet: save the marks without them.
+    if (error && (error.code === "PGRST204" || /session_(date|time)|timetable_session_id/.test(error.message ?? ""))) {
+      ({ error } = await sb.from("swimmer_award_outcomes").upsert(
+        up.map(({ session_date: _d, session_time: _t, timetable_session_id: _s, ...r }) => r), { onConflict: "club_id,swimmer_id,outcome_id" }));
+    }
     if (error) throw error;
   }
   for (const c of clear) {
@@ -121,6 +136,40 @@ export async function saveMarks(clubId: string, changes: MarkChange[], on: strin
       .eq("club_id", clubId).eq("swimmer_id", c.swimmer_id).eq("outcome_id", c.outcome_id);
     if (error) throw error;
   }
+}
+
+// ---------- Sessions: mark only the swimmers who were at a register ----------
+
+/** One register (date + start time) for a squad, with who was present (In or Partial). */
+export interface AwardSession extends MarkSession { key: string; present: string[]; marked: number; }
+export const sessionKey = (date: string, time: string) => `${date}_${time}`;
+
+/** The squad's registers in the last `days` days, newest first. */
+export async function loadSquadSessions(clubId: string, swimmerIds: string[], days = 14): Promise<AwardSession[]> {
+  if (!swimmerIds.length) return [];
+  const from = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  type Row = { swimmer_id: string; session_date: string; session_time: string; timetable_session_id: string | null; present: boolean | null };
+  const rows: Row[] = [];
+  for (let i = 0; i < swimmerIds.length; i += 150) {
+    const ids = swimmerIds.slice(i, i + 150);
+    rows.push(...await readAll<Row>((f, t) => sb.from("attendance_records")
+      .select("swimmer_id, session_date, session_time, timetable_session_id, present")
+      .eq("club_id", clubId).in("swimmer_id", ids).gte("session_date", from)
+      .order("session_date").order("session_time").order("swimmer_id").range(f, t)));
+  }
+  const by = new Map<string, AwardSession & { _p: Set<string>; _m: Set<string> }>();
+  for (const r of rows) {
+    const time = (r.session_time ?? "").slice(0, 5);
+    const key = sessionKey(r.session_date, time);
+    let s = by.get(key);
+    if (!s) { s = { key, date: r.session_date, time, timetableSessionId: r.timetable_session_id, present: [], marked: 0, _p: new Set(), _m: new Set() }; by.set(key, s); }
+    if (!s.timetableSessionId && r.timetable_session_id) s.timetableSessionId = r.timetable_session_id;
+    s._m.add(r.swimmer_id);
+    if (r.present) s._p.add(r.swimmer_id);
+  }
+  return [...by.values()]
+    .map(({ _p, _m, ...s }) => ({ ...s, present: [..._p], marked: _m.size }))
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
 }
 
 /** Switch an award on or off for swimmers. Switching off keeps their marks. */

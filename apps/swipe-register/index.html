@@ -97,6 +97,8 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSe
 const POOLS = ["25m", "17m", "50m"];
 const QKEY = "swipeAtt.queue.v1";
 const CONFLICT = "swimmer_id,session_date,session_time,pool_size";
+/* "Assess Club Awards for this session" opens the Club-Awards-app limited to the swimmers marked In or Partial. */
+const CLUB_AWARDS_URL = "https://club-awards-app.netlify.app/";
 
 const S = { user:null, roles:[], clubs:[], club:null, squads:[], counts:{}, squad:null,
             date:todayISO(), session:null, plan:null, swimmers:[], marks:{}, undo:[], view:"login" };
@@ -444,6 +446,8 @@ async function finish(){
     <div class="sumgrid"><div><b>${inN}</b>In</div><div><b>${S.swimmers.length-inN}</b>Out</div><div><b>${S.swimmers.length?Math.round(inN*100/S.swimmers.length):0}%</b>Attended</div></div>
     ${S.plan?.total_distance_m?`<p class="muted">Each swimmer In is credited ${S.plan.total_distance_m.toLocaleString("en-GB")} m from the linked plan.</p>`:""}
     ${pending?`<p class="err">${pending} mark${pending===1?"":"s"} still waiting to save. They'll send automatically when you're back online.</p>`:""}
+    <a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" target="_blank" rel="noopener"
+       href="${CLUB_AWARDS_URL}?squad=${encodeURIComponent(S.squad.id)}&session=${encodeURIComponent(S.date+"_"+S.session.start)}">🎖️ Assess Club Awards for this session</a>
     <button class="btn" id="done">Done</button><button class="btn secondary" id="again">Back to register</button>`);
   m.querySelector("#done").onclick=()=>{ m.remove(); renderSquads(); };
   m.querySelector("#again").onclick=()=>m.remove();

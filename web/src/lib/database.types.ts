@@ -814,7 +814,10 @@ export type Database = {
           notes: string | null
           outcome_id: string
           score: number
+          session_date: string | null
+          session_time: string | null
           swimmer_id: string
+          timetable_session_id: string | null
           updated_at: string
         }
         Insert: {
@@ -825,7 +828,10 @@ export type Database = {
           notes?: string | null
           outcome_id: string
           score: number
+          session_date?: string | null
+          session_time?: string | null
           swimmer_id: string
+          timetable_session_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -836,7 +842,10 @@ export type Database = {
           notes?: string | null
           outcome_id?: string
           score?: number
+          session_date?: string | null
+          session_time?: string | null
           swimmer_id?: string
+          timetable_session_id?: string | null
           updated_at?: string
         }
         Relationships: [

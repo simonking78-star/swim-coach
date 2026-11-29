@@ -9,10 +9,10 @@ import { saveAwardSquads } from "../../lib/squadOrder";
 import type { AwardSquad } from "../../lib/awards";
 import { StatusMsg } from "../../components/seasonParts";
 import {
-  AwardIndex, awardsMissing, loadAwardData, loadAwardSquads, loadAwardSwimmers, saveMarks, setActivated,
-  type AwardLevel, type MarkChange
+  AwardIndex, awardsMissing, loadAwardData, loadAwardSquads, loadAwardSwimmers, loadSquadSessions, saveMarks, setActivated,
+  type AwardLevel, type AwardSession, type MarkChange
 } from "../../lib/awards";
-import { todayLocal } from "../../lib/util";
+import { fmtDay, todayLocal } from "../../lib/util";
 import { AwardBar, AwardBlock, AwardToken, AwardTokens, CritDot, ScalePicker, StatusKey, useAwardRef } from "../../components/awardParts";
 
 // Club Awards — coach assessment. Spec: claude/specs/club-awards.md
@@ -22,6 +22,34 @@ import { AwardBar, AwardBlock, AwardToken, AwardTokens, CritDot, ScalePicker, St
 //   /awards/squad/:sq/award/:aw/c/:outcome     path 1: mark every swimmer still outstanding
 //   /awards/squad/:sq/swimmer/:sw?award=n      path 2: mark every criterion for one swimmer
 // Save writes the marks and returns to the previous screen.
+// Session picker (every squad screen): "All swimmers" or one of the squad's registers from the last
+// 14 days. A register limits every list, average and "All complete" to the swimmers marked In or
+// Partial, and marks saved there are dated to that session and record it. Opens on today's latest
+// register when there is one. ?session=YYYY-MM-DD_HH:MM (from the register's "Assess Club Awards")
+// picks one directly.
+
+const SESSION_STORE = "coachTools.awardSession";
+type SessionChoice = string | null; // session key, "all", or null = not chosen today
+
+/** The coach's session choice for this club, kept for the rest of the day across the awards screens. */
+function useSessionChoice(clubId: string | null): [SessionChoice, (k: string) => void] {
+  const [params] = useSearchParams();
+  const today = todayLocal().date;
+  const read = (): SessionChoice => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(SESSION_STORE) ?? "null") as { club: string; day: string; key: string } | null;
+      return v && v.club === clubId && v.day === today ? v.key : null;
+    } catch { return null; }
+  };
+  const [choice, setChoiceState] = useState<SessionChoice>(() => params.get("session") ?? read());
+  const setChoice = (key: string) => {
+    setChoiceState(key);
+    try { sessionStorage.setItem(SESSION_STORE, JSON.stringify({ club: clubId, day: today, key })); } catch { /* private mode */ }
+  };
+  // A session passed in the link (from a register) is remembered for the following screens.
+  useEffect(() => { const p = params.get("session"); if (p && clubId) setChoice(p); }, [clubId]); // eslint-disable-line react-hooks/exhaustive-deps
+  return [choice, setChoice];
+}
 
 function useAwardsAccess() {
   const { access } = useAuth();
@@ -29,19 +57,54 @@ function useAwardsAccess() {
   return { lv, edit: canEdit(lv) };
 }
 
-/** Squad, its swimmers, the reference list and their marks, in one hook. */
+/** Squad, its swimmers, the reference list, their marks and the chosen session, in one hook.
+ *  `swimmers` / `ids` are the swimmers in scope (present at the session, or the whole squad). */
 function useSquadAwards(squadId: string | undefined) {
   const { clubId } = useClub();
   const ref = useAwardRef();
   const squads = useQuery({ queryKey: ["aw_squads", clubId], enabled: !!clubId, queryFn: () => loadAwardSquads(clubId!) });
   const swimmers = useQuery({ queryKey: ["aw_swimmers", clubId, squadId], enabled: !!clubId && !!squadId, queryFn: () => loadAwardSwimmers(clubId!, squadId) });
-  const ids = useMemo(() => (swimmers.data ?? []).map(s => s.id), [swimmers.data]);
-  const data = useQuery({ queryKey: ["award_data", clubId, "squad", squadId, ids.join(",")], enabled: !!clubId && !!swimmers.data, queryFn: () => loadAwardData(clubId!, ids) });
+  const allIds = useMemo(() => (swimmers.data ?? []).map(s => s.id), [swimmers.data]);
+  const data = useQuery({ queryKey: ["award_data", clubId, "squad", squadId, allIds.join(",")], enabled: !!clubId && !!swimmers.data, queryFn: () => loadAwardData(clubId!, allIds) });
+  const sessions = useQuery({ queryKey: ["aw_sessions", clubId, squadId, allIds.join(",")], enabled: !!clubId && !!swimmers.data, queryFn: () => loadSquadSessions(clubId!, allIds) });
+  const [choice, setChoice] = useSessionChoice(clubId);
+  const today = todayLocal().date;
+  const list = sessions.data ?? [];
+  // Chosen session; if none chosen today, today's latest register for this squad; else everyone.
+  const session: AwardSession | null = choice === "all" ? null
+    : list.find(x => x.key === choice) ?? list.find(x => x.date === today) ?? null;
+  const present = useMemo(() => (session ? new Set(session.present) : null), [session]);
+  const inScope = useMemo(() => (swimmers.data ?? []).filter(s => !present || present.has(s.id)), [swimmers.data, present]);
+  const ids = useMemo(() => inScope.map(s => s.id), [inScope]);
   const index = ref.data && data.data ? new AwardIndex(ref.data, data.data) : null;
   const squad = squads.data?.find(s => s.id === squadId) ?? null;
+  // A missing attendance read never blocks marking: the picker just offers "All swimmers".
   const error = ref.error || squads.error || swimmers.error || data.error;
-  return { clubId, ref, squad, swimmers: swimmers.data ?? [], ids, index, error, loading: !index && !error };
+  const picker = { sessions: list, session, squadCount: allIds.length, loading: sessions.isLoading, setChoice };
+  return { clubId, ref, squad, swimmers: inScope, allSwimmers: swimmers.data ?? [], ids, index, session, picker, error, loading: !index && !error };
 }
+
+type Picker = ReturnType<typeof useSquadAwards>["picker"];
+const shortDay = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const sessionLabel = (x: AwardSession) => `${shortDay(x.date)} · ${x.time} · ${x.present.length} present`;
+
+/** "Marking for": All swimmers, or one of the squad's registers. Phone: full-width row; desktop: sits in the header. */
+function SessionPicker({ picker, onBeforeChange }: { picker: Picker; onBeforeChange?: () => boolean }) {
+  const { sessions, session, squadCount, loading, setChoice } = picker;
+  return (
+    <div className="aw-session">
+      <label htmlFor="aw-session">Marking for</label>
+      <select id="aw-session" value={session?.key ?? "all"} disabled={loading}
+        onChange={e => { if (onBeforeChange && !onBeforeChange()) { e.target.value = session?.key ?? "all"; return; } setChoice(e.target.value); }}>
+        <option value="all">All swimmers ({squadCount})</option>
+        {sessions.map(x => <option key={x.key} value={x.key}>{sessionLabel(x)}</option>)}
+      </select>
+      {!loading && sessions.length === 0 && <span className="dim small">No registers for this squad in the last 14 days.</span>}
+      {session && <span className="dim small">{session.present.length} of {squadCount} swimmers at this session. Marks are dated {shortDay(session.date)}.</span>}
+    </div>
+  );
+}
+const toMarkSession = (x: AwardSession | null) => (x ? { date: x.date, time: x.time, timetableSessionId: x.timetableSessionId } : null);
 
 function Status({ error, loading }: { error: unknown; loading: boolean }) {
   if (awardsMissing(error)) return <p className="notice warn">Club Awards need the latest database update (migration <code>club_awards</code>) before they can be used.</p>;
@@ -62,6 +125,7 @@ export function AwardsHome() {
   const { access } = useAuth();
   const { lv } = useAwardsAccess();
   const chooser = isHeadCoachUp(access, clubId);
+  const [sessionChoice] = useSessionChoice(clubId); // remembers ?session= from a whole-club register
   const squads = useQuery({ queryKey: ["aw_squads", clubId], enabled: !!clubId, queryFn: () => loadAwardSquads(clubId!) });
   const swimmers = useQuery({ queryKey: ["aw_swimmers", clubId, undefined], enabled: !!clubId, queryFn: () => loadAwardSwimmers(clubId!) });
   const count = (id: string) => (swimmers.data ?? []).filter(s => s.squad_id === id).length;
@@ -74,6 +138,7 @@ export function AwardsHome() {
       </div>
       <ClubPicker />
       {LEVEL_NOTE[lv] && <p className="notice">{LEVEL_NOTE[lv]}</p>}
+      {sessionChoice && sessionChoice !== "all" && <p className="notice">Marking for the register on {fmtDay(sessionChoice.slice(0, 10))} at {sessionChoice.slice(11)}: each squad shows only the swimmers who were there. Change it with “Marking for” on the squad screen.</p>}
       {squads.error && <p className="msg error">Couldn't load squads.</p>}
       {!squads.data && !squads.error && <p className="dim">Loading…</p>}
       {squads.data && !squads.data.some(s => s.club_awards) && <p className="notice">No squads are in the Club Awards scheme yet.{chooser ? " Choose them below." : " A head coach chooses which squads use it."}</p>}
@@ -141,11 +206,12 @@ export function SquadAwards() {
   const { sq } = useParams();
   const [params, setParams] = useSearchParams();
   const path = params.get("by") === "swimmer" ? "swimmer" : "award";
-  const { squad, swimmers, ids, index, error, loading } = useSquadAwards(sq);
+  const { squad, swimmers, ids, index, session, picker, error, loading } = useSquadAwards(sq);
   return (
     <>
       <p className="crumb"><Link to="/awards">‹ Club Awards</Link></p>
-      <div className="page-head"><h1>{squad?.name ?? "Squad"} · Club Awards</h1><p className="dim">{swimmers.length} swimmers. Squad figures are the average across every swimmer in the squad.</p></div>
+      <div className="page-head aw-head"><div><h1>{squad?.name ?? "Squad"} · Club Awards</h1><p className="dim">{swimmers.length} swimmers. {session ? "Figures are the average across the swimmers at this session." : "Squad figures are the average across every swimmer in the squad."}</p></div>
+        <SessionPicker picker={picker} /></div>
       {squad && !squad.club_awards && <p className="notice warn">{squad.name} isn't in the Club Awards scheme. Its swimmers' marks are kept; a head coach can add the squad back on the Club Awards page.</p>}
       <Status error={error} loading={loading} />
       {index && (
@@ -186,7 +252,7 @@ export function SquadAwards() {
             </div>
           ) : (
             <section className="card">
-              {swimmers.length === 0 && <p className="dim">No swimmers in this squad.</p>}
+              {swimmers.length === 0 && <p className="dim">{session ? "No swimmers from this squad were marked present at this session." : "No swimmers in this squad."}</p>}
               <ul className="aw-swimmers">
                 {swimmers.map(s => (
                   <li key={s.id}>
@@ -215,7 +281,7 @@ export function SquadAwards() {
 export function AwardSquadDetail() {
   const { sq, aw } = useParams();
   const award = Number(aw);
-  const { clubId, squad, swimmers, ids, index, error, loading } = useSquadAwards(sq);
+  const { clubId, squad, swimmers, ids, index, session, picker, error, loading } = useSquadAwards(sq);
   const { edit } = useAwardsAccess();
   const invalidate = useInvalidate();
   const [busy, setBusy] = useState(false);
@@ -238,9 +304,9 @@ export function AwardSquadDetail() {
   const completeAll = async () => {
     if (!level || !outstanding.length) return;
     const who = new Set(outstanding.map(c => c.swimmer_id)).size;
-    if (!confirm(`Mark all ${outcomes.length} criteria of ${level.title} as complete (100%) for ${who} swimmer(s) in ${squad?.name ?? "this squad"}?\n\n${outstanding.length} marks will be saved and the award will be achieved for each of them.`)) return;
+    if (!confirm(`Mark all ${outcomes.length} criteria of ${level.title} as complete (100%) for ${who} swimmer(s) ${session ? `at ${sessionLabel(session)}` : `in ${squad?.name ?? "this squad"}`}?\n\n${outstanding.length} marks will be saved and the award will be achieved for each of them.`)) return;
     setBusy(true); setMsg(null);
-    try { await saveMarks(clubId!, outstanding, todayLocal().date); invalidate(); setMsg(`Saved ${outstanding.length} marks. ${level.title} is complete for the squad.`); }
+    try { await saveMarks(clubId!, outstanding, todayLocal().date, toMarkSession(session)); invalidate(); setMsg(`Saved ${outstanding.length} marks. ${level.title} is complete for ${session ? "the swimmers at this session" : "the squad"}.`); }
     catch (e) { setMsg("Couldn't save: " + (e as Error).message); }
     setBusy(false);
   };
@@ -252,9 +318,10 @@ export function AwardSquadDetail() {
       {index && level && (
         <>
           <div className="page-head row">
-            <div><h1>{level.title}</h1><p className="dim">{squad?.name} · squad {index.squadAwardPct(ids, award)}%</p></div>
+            <div><h1>{level.title}</h1><p className="dim">{squad?.name} · {session ? "this session" : "squad"} {index.squadAwardPct(ids, award)}%</p></div>
             <AwardToken level={level} size={44} title={level.title} />
           </div>
+          <SessionPicker picker={picker} />
           <section className="card aw-framed" style={{ borderColor: level.colour }}>
             <div className="card-head top">
               <h2 className="card-title">Swimmers</h2>
@@ -310,7 +377,7 @@ export function CriterionMark() {
   const { sq, aw, outcome } = useParams();
   const award = Number(aw);
   const navigate = useNavigate();
-  const { clubId, squad, swimmers, index, error, loading } = useSquadAwards(sq);
+  const { clubId, squad, swimmers, index, session, picker, error, loading } = useSquadAwards(sq);
   const { edit, lv } = useAwardsAccess();
   const invalidate = useInvalidate();
   const [draft, setDraft] = useState<Record<string, number | null>>({});
@@ -322,6 +389,7 @@ export function CriterionMark() {
 
   // "Outstanding" is fixed when the screen opens, so a swimmer marked 100% stays on the list until saved.
   const [outstanding, setOutstanding] = useState<Set<string> | null>(null);
+  useEffect(() => { setOutstanding(null); setDraft({}); }, [session?.key]);
   useEffect(() => {
     if (index && o && !outstanding) setOutstanding(new Set(swimmers.filter(s => index.score(s.id, o.outcome_id) !== 5).map(s => s.id)));
   }, [index, o, swimmers, outstanding]);
@@ -333,7 +401,7 @@ export function CriterionMark() {
     if (!o) return;
     setSaving(true); setErr(null);
     const rows: MarkChange[] = Object.entries(draft).map(([swimmer_id, score]) => ({ swimmer_id, outcome_id: o.outcome_id, score }));
-    try { await saveMarks(clubId!, rows, todayLocal().date); invalidate(); navigate(-1); }
+    try { await saveMarks(clubId!, rows, todayLocal().date, toMarkSession(session)); invalidate(); navigate(-1); }
     catch (e) { setErr("Couldn't save: " + (e as Error).message); setSaving(false); }
   };
 
@@ -348,6 +416,7 @@ export function CriterionMark() {
             <h1 className="aw-crit-h">{o.outcome}</h1>
             <p className="dim small">{squad?.name}. Each step is 20% of this criterion; tap a selected step again to clear it.</p>
           </section>
+          <SessionPicker picker={picker} onBeforeChange={() => !changes || confirm("Change session? Unsaved marks will be lost.")} />
           {!edit && <p className="notice warn">{LEVEL_NOTE[lv] ?? "Read only."}</p>}
           {edit && list.length > 0 && (
             <div className="aw-bulk">
@@ -363,7 +432,7 @@ export function CriterionMark() {
             <span className="dim">{list.length} {showAll ? "swimmers" : "outstanding"}</span>
             <label className="aw-check"><input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} /> Show completed too</label>
           </div>
-          {list.length === 0 && <p className="notice">Every swimmer in the squad has completed this criterion.</p>}
+          {list.length === 0 && <p className="notice">{swimmers.length === 0 && session ? "No swimmers from this squad were marked present at this session." : `Every swimmer ${session ? "at this session" : "in the squad"} has completed this criterion.`}</p>}
           <ul className="aw-mark-list">
             {list.map(s => (
               <li key={s.id} className={s.id in draft ? "changed" : ""}>
@@ -394,10 +463,12 @@ export function SwimmerMark() {
   const { sq, sw } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { clubId, squad, swimmers, index, error, loading } = useSquadAwards(sq);
+  const { clubId, squad, allSwimmers, index, session, picker, error, loading } = useSquadAwards(sq);
   const { edit, lv } = useAwardsAccess();
   const invalidate = useInvalidate();
-  const swimmer = swimmers.find(s => s.id === sw);
+  const swimmer = allSwimmers.find(s => s.id === sw);
+  // Marks only record the session if the swimmer was there.
+  const atSession = !!session && !!sw && session.present.includes(sw);
   const [draft, setDraft] = useState<Record<string, number | null>>({});
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -422,7 +493,7 @@ export function SwimmerMark() {
   const save = async () => {
     setSaving(true); setErr(null);
     const rows: MarkChange[] = Object.entries(draft).map(([outcome_id, score]) => ({ swimmer_id: sw!, outcome_id, score }));
-    try { await saveMarks(clubId!, rows, todayLocal().date); invalidate(); navigate(-1); }
+    try { await saveMarks(clubId!, rows, todayLocal().date, atSession ? toMarkSession(session) : null); invalidate(); navigate(-1); }
     catch (e) { setErr("Couldn't save: " + (e as Error).message); setSaving(false); }
   };
   // Live percentage including unsaved marks.
@@ -439,6 +510,8 @@ export function SwimmerMark() {
             <div><h1>{swimmer.full_name}</h1><p className="dim">{squad?.name} · <Link to={`/swimmers/${swimmer.id}`}>profile</Link></p></div>
             <AwardTokens index={index} swimmerId={swimmer.id} />
           </div>
+          <SessionPicker picker={picker} />
+          {session && !atSession && <p className="notice warn">{swimmer.full_name} wasn't marked present at this session. Marks you save here won't be linked to it.</p>}
           <div className="aw-award-tabs" role="tablist" aria-label="Award">
             {index.ref.levels.map(l => (
               <button key={l.award} type="button" role="tab" aria-selected={l.award === award}
