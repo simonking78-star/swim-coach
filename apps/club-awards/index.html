@@ -91,6 +91,12 @@ input,select{width:100%;font-size:16px;padding:8px 10px;min-height:42px;border-r
 .bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
 .btn.all{background:var(--done);border-color:var(--done);color:#fff}
 .btn.all:disabled{background:#fff;color:var(--muted);border-color:var(--line)}
+.chip.on{background:var(--brand);color:#fff}
+.chip-line{margin:0 0 8px}
+.sess{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 12px}
+.sess label{margin:0;font-weight:700;color:var(--ink)}
+.sess select{flex:1 1 200px;width:auto;min-height:38px}
+.sess .small{flex-basis:100%}
 .check{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);margin:6px 0 0}
 .check input{width:auto;min-height:0}
 .hide{display:none!important}
@@ -122,7 +128,49 @@ const LEVEL = { superadmin:"E", club_admin:"E", head_coach:"E", coach:"SE", help
 const RANK = { N:0, CR:1, SR:2, R:3, SE:4, E:5 };
 const STATUS = { none:"Not started", red:"Started (0-25%)", amber:"Developing (26-75%)", green:"Nearly there (76-99%)", done:"Complete" };
 
-const S = { user:null, roles:[], clubs:[], club:null, ref:null, squads:[], squad:null, swimmers:[], idx:null, draft:{}, stack:[] };
+const S = { user:null, roles:[], clubs:[], club:null, ref:null, squads:[], squad:null, swimmers:[], allSwimmers:[], idx:null, draft:{}, stack:[],
+            sessions:[], session:null };
+/* ---------- Sessions: mark only the swimmers at one register ----------
+   "Marking for" on the squad screen: All swimmers, or one of the squad's registers from the last 14 days
+   (swimmers marked In or Partial). Opens on today's latest register when there is one. Marks saved for a
+   session are dated to it and record it. ?squad=<id>&session=YYYY-MM-DD_HH:MM opens one directly. */
+const URLP = new URLSearchParams(location.search);
+const SESSION_STORE = "clubAwards.session";
+function sessionChoice(){ try{ const v=JSON.parse(sessionStorage.getItem(SESSION_STORE)||"null"); return v && v.club===S.club?.id && v.day===today() ? v.key : null; }catch{ return null; } }
+function setSessionChoice(key){ try{ sessionStorage.setItem(SESSION_STORE, JSON.stringify({ club:S.club.id, day:today(), key })); }catch{} }
+async function loadSessions(ids){
+  if(!ids.length) return [];
+  const from=new Date(Date.now()-14*86400000).toISOString().slice(0,10), rows=[];
+  for(let i=0;i<ids.length;i+=150){
+    const part=ids.slice(i,i+150);
+    rows.push(...await readAll((f,t)=>sb.from("attendance_records").select("swimmer_id, session_date, session_time, timetable_session_id, present")
+      .eq("club_id", S.club.id).in("swimmer_id", part).gte("session_date", from).order("session_date").order("session_time").order("swimmer_id").range(f,t)));
+  }
+  const by={};
+  for(const r of rows){
+    const time=(r.session_time||"").slice(0,5), key=r.session_date+"_"+time;
+    const x = by[key] ||= { key, date:r.session_date, time, timetableSessionId:r.timetable_session_id, p:new Set() };
+    if(!x.timetableSessionId && r.timetable_session_id) x.timetableSessionId=r.timetable_session_id;
+    if(r.present) x.p.add(r.swimmer_id);
+  }
+  return Object.values(by).map(x=>({ key:x.key, date:x.date, time:x.time, timetableSessionId:x.timetableSessionId, present:[...x.p] }))
+    .sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+}
+const niceDay = d => new Date(d+"T12:00:00").toLocaleDateString("en-GB",{ weekday:"short", day:"numeric", month:"short" });
+const sessLabel = x => `${niceDay(x.date)} · ${x.time} · ${x.present.length} present`;
+function sessionChip(){ return S.session ? `<p class="chip-line"><span class="chip on">Marking for ${esc(sessLabel(S.session))}</span></p>` : ""; }
+/* Session columns for a mark: only when the swimmer was at the chosen session. */
+function sessionCols(swimmerId){
+  const x = S.session && S.session.present.includes(swimmerId) ? S.session : null;
+  return { assessed_on: x ? x.date : today(), session_date: x?.date||null, session_time: x ? x.time+":00" : null, timetable_session_id: x?.timetableSessionId||null };
+}
+/* Upsert marks; if the database has no session columns yet, save without them. */
+async function upsertMarks(rows){
+  let r = await sb.from("swimmer_award_outcomes").upsert(rows, { onConflict:"club_id,swimmer_id,outcome_id" });
+  if(r.error && (r.error.code==="PGRST204" || /session_(date|time)|timetable_session_id/.test(r.error.message||"")))
+    r = await sb.from("swimmer_award_outcomes").upsert(rows.map(({session_date, session_time, timetable_session_id, ...x})=>x), { onConflict:"club_id,swimmer_id,outcome_id" });
+  if(r.error) throw r.error;
+}
 const $ = s => document.querySelector(s);
 const app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -283,14 +331,27 @@ const VIEWS = {
         ${S.squads.length? "" : `<p class="notice">No squads are in the Club Awards scheme yet. A head coach chooses them in Coach Tools → Club Awards.</p>`}
         <div class="grid">${S.squads.map(q=>`<button class="tile ${n(q.id)?"":"empty"}" data-id="${q.id}"><strong>${esc(q.name)}</strong><span class="muted small">${n(q.id)} swimmers</span></button>`).join("")}</div>`;
       app.querySelectorAll(".tile").forEach(b=>b.onclick=()=>{ S.squad=S.squads.find(q=>q.id===b.dataset.id); go("squad",{by:"award"}); });
+      /* Opened from a register (?squad=&session=): go straight to that squad, limited to that session. */
+      const ps=URLP.get("session"), pq=URLP.get("squad");
+      if(ps){ setSessionChoice(ps); URLP.delete("session"); }
+      if(pq){ URLP.delete("squad"); history.replaceState(null,"",location.pathname); const q=S.squads.find(x=>x.id===pq); if(q){ S.squad=q; go("squad",{by:"award"}); return; } }
     }
     const cb=$("#clubBtn"); if(cb) cb.onclick=()=>reset("clubs");
   },
 
   async squad(args){
     header(S.squad.name);
-    S.swimmers = await loadSwimmers(S.squad.id); const ids=S.swimmers.map(s=>s.id);
+    S.allSwimmers = await loadSwimmers(S.squad.id);
+    S.sessions = await loadSessions(S.allSwimmers.map(s=>s.id)).catch(()=>[]);
+    const choice = sessionChoice();
+    S.session = choice==="all" ? null : (S.sessions.find(x=>x.key===choice) || S.sessions.find(x=>x.date===today()) || null);
+    S.swimmers = S.session ? S.allSwimmers.filter(s=>S.session.present.includes(s.id)) : S.allSwimmers;
+    const ids=S.swimmers.map(s=>s.id);
     const ix = await loadIndex(ids);
+    const picker = `<div class="sess"><label for="sess">Marking for</label><select id="sess">
+        <option value="all">All swimmers (${S.allSwimmers.length})</option>
+        ${S.sessions.map(x=>`<option value="${x.key}" ${S.session?.key===x.key?"selected":""}>${esc(sessLabel(x))}</option>`).join("")}</select>
+        <span class="muted small">${S.session ? `${S.swimmers.length} of ${S.allSwimmers.length} swimmers at this session. Marks are dated ${esc(niceDay(S.session.date))}.` : S.sessions.length ? "Pick a register to mark only the swimmers who were there." : "No registers for this squad in the last 14 days."}</span></div>`;
     const sum = ix.ref.levels.map(l=>{
       const p=ix.squadPct(ids,l.award), act=ids.filter(id=>ix.active(id,l.award)).length, got=ids.filter(id=>ix.achieved(id,l.award)).length;
       return `<div class="sumrow"><span class="num" style="background:${l.colour}">${l.award}</span><div class="grow">
@@ -298,11 +359,12 @@ const VIEWS = {
         <span class="muted small">${act} active · ${got} achieved</span></div></div>`;
     }).join("");
     const byAward = args.by!=="swimmer";
-    app.innerHTML = `<div class="card"><h2>Squad completion</h2><p class="muted small">${ids.length} swimmers · average across the squad</p>${sum}</div>
+    app.innerHTML = `${picker}<div class="card"><h2>${S.session?"Session completion":"Squad completion"}</h2><p class="muted small">${ids.length} swimmers · average across ${S.session?"the swimmers at this session":"the squad"}</p>${sum}</div>
       <div class="seg" role="tablist"><button id="pA" class="${byAward?"on":""}">By award criteria</button><button id="pS" class="${byAward?"":"on"}">By swimmer</button></div>
       ${byAward
         ? `<div class="grid">${ix.ref.levels.map(l=>`<button class="tile award" style="border-color:${l.colour}" data-aw="${l.award}">${token(l,38,l.title)}<strong>Award ${l.award}</strong><span class="muted small">${(ix.ref.by[l.award]||[]).length} criteria · ${ix.squadPct(ids,l.award)}%</span></button>`).join("")}</div>`
-        : `<div class="card"><ul class="list">${S.swimmers.map(s=>swimmerRow(s,true)).join("")||`<p class="muted">No swimmers in this squad.</p>`}</ul></div>`}`;
+        : `<div class="card"><ul class="list">${S.swimmers.map(s=>swimmerRow(s,true)).join("")||`<p class="muted">${S.session?"No swimmers from this squad were marked present at this session.":"No swimmers in this squad."}</p>`}</ul></div>`}`;
+    $("#sess").onchange=e=>{ setSessionChoice(e.target.value); run(); };
     $("#pA").onclick=()=>{ S.stack[S.stack.length-1].args={by:"award"}; run(); };
     $("#pS").onclick=()=>{ S.stack[S.stack.length-1].args={by:"swimmer"}; run(); };
     app.querySelectorAll("[data-aw]").forEach(b=>b.onclick=()=>go("award",{award:+b.dataset.aw}));
@@ -313,8 +375,8 @@ const VIEWS = {
     const ids=S.swimmers.map(s=>s.id); const ix=await loadIndex(ids); const l=ix.ref.levels.find(x=>x.award===award);
     header(`${S.squad.name} · Award ${award}`);
     const inactive=ids.filter(id=>!ix.active(id,award));
-    const outstandingAll=ids.flatMap(id=>(ix.ref.by[award]||[]).filter(o=>ix.score(id,o.outcome_id)!==5).map(o=>({club_id:S.club.id, swimmer_id:id, outcome_id:o.outcome_id, score:5, assessed_on:today()})));
-    app.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h2 style="margin:0">${esc(l.title)}</h2><span class="muted">Squad ${ix.squadPct(ids,award)}%</span></div>${token(l,44,l.title)}</div>
+    const outstandingAll=ids.flatMap(id=>(ix.ref.by[award]||[]).filter(o=>ix.score(id,o.outcome_id)!==5).map(o=>({club_id:S.club.id, swimmer_id:id, outcome_id:o.outcome_id, score:5, ...sessionCols(id)})));
+    app.innerHTML = `${sessionChip()}<div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h2 style="margin:0">${esc(l.title)}</h2><span class="muted">${S.session?"This session":"Squad"} ${ix.squadPct(ids,award)}%</span></div>${token(l,44,l.title)}</div>
       <div class="card framed" style="border-top-color:${l.colour}"><div class="row" style="justify-content:space-between"><h3>Swimmers</h3>
         ${canEdit()&&inactive.length?`<button class="btn small" id="actAll">Activate for all (${inactive.length})</button>`:""}</div><div id="msg"></div>
         <ul class="list">${S.swimmers.map(s=>{ const p=ix.awardPct(s.id,award); return `<li><button data-sw="${s.id}"><span class="name">${esc(s.full_name)}${ix.achieved(s.id,award)?token(l,22):""}</span><span class="grow" style="flex:1 1 110px">${bar(l,p)}</span><span class="pct">${p}%</span>${ix.active(s.id,award)?"":`<span class="chip">not active</span>`}</button></li>`; }).join("")}</ul></div>
@@ -326,10 +388,10 @@ const VIEWS = {
     app.querySelectorAll("[data-o]").forEach(b=>{ b.onclick=()=>go("criterion",{award, outcome:b.dataset.o}); b.onkeydown=e=>{ if(e.key==="Enter") b.click(); }; });
     const ad=$("#allDone"); if(ad) ad.onclick=async()=>{
       const who=new Set(outstandingAll.map(r=>r.swimmer_id)).size, n=(ix.ref.by[award]||[]).length;
-      if(!confirm(`Mark all ${n} criteria of ${l.title} as complete (100%) for ${who} swimmer(s) in ${S.squad.name}?\n\n${outstandingAll.length} marks will be saved and the award will be achieved for each of them.`)) return;
+      if(!confirm(`Mark all ${n} criteria of ${l.title} as complete (100%) for ${who} swimmer(s) ${S.session?`at ${sessLabel(S.session)}`:`in ${S.squad.name}`}?\n\n${outstandingAll.length} marks will be saved and the award will be achieved for each of them.`)) return;
       ad.disabled=true;
-      const { error } = await sb.from("swimmer_award_outcomes").upsert(outstandingAll, { onConflict:"club_id,swimmer_id,outcome_id" });
-      if(error){ $("#msg2").innerHTML=`<p class="err">${esc(error.message)}</p>`; ad.disabled=false; } else run();
+      try{ await upsertMarks(outstandingAll); run(); }
+      catch(error){ $("#msg2").innerHTML=`<p class="err">${esc(error.message)}</p>`; ad.disabled=false; }
     };
     const aa=$("#actAll"); if(aa) aa.onclick=async()=>{
       aa.disabled=true;
@@ -346,7 +408,7 @@ const VIEWS = {
     let showAll=false;
     const draw=()=>{
       const list=S.swimmers.filter(s=>showAll||outstanding.has(s.id));
-      app.innerHTML = `<div class="card framed" style="border-top-color:${l.colour}"><span class="area">${esc(l.title)} · ${o.award}.${o.outcome_no} · ${esc(o.area)}</span>
+      app.innerHTML = `${sessionChip()}<div class="card framed" style="border-top-color:${l.colour}"><span class="area">${esc(l.title)} · ${o.award}.${o.outcome_no} · ${esc(o.area)}</span>
           <h3 style="margin-top:4px">${esc(o.outcome)}</h3><p class="muted small">${esc(S.squad.name)}. Each step is 20% of this criterion; tap a selected step again to clear it.</p></div>
         ${canEdit()?"":`<p class="notice warn">Read only for your role.</p>`}
         ${list.length?bulkBar("anyone"):""}
@@ -377,7 +439,7 @@ const VIEWS = {
       return;
     }
     const l=index.ref.levels.find(x=>x.award===a);
-    app.innerHTML = `${tokens}
+    app.innerHTML = `${edit?sessionChip():""}${tokens}
       <div class="tabs" role="tablist">${index.ref.levels.map(x=>`<button data-aw="${x.award}" class="${x.award===a?"on":""}" style="border-color:${x.colour};${x.award===a?`background:${x.colour}`:""}"><span>${x.award}</span><small>${index.awardPct(id,x.award)}%</small></button>`).join("")}</div>
       ${awardBlock(index,id,l,true)}
       <label class="check"><input type="checkbox" id="act" ${index.active(id,a)?"checked":""}> Award activated for this swimmer</label>
@@ -459,8 +521,8 @@ function bindMarks(ix, l, toRow, onChange){
     s.disabled=true; s.textContent="Saving…"; $("#saveErr").textContent="";
     try{
       const ups=[], dels=[];
-      for(const [k,v] of Object.entries(S.draft)){ const r=toRow(k); (v==null?dels:ups).push(v==null?r:{...r, club_id:S.club.id, score:v, assessed_on:today()}); }
-      if(ups.length){ const { error } = await sb.from("swimmer_award_outcomes").upsert(ups, { onConflict:"club_id,swimmer_id,outcome_id" }); if(error) throw error; }
+      for(const [k,v] of Object.entries(S.draft)){ const r=toRow(k); (v==null?dels:ups).push(v==null?r:{...r, club_id:S.club.id, score:v, ...sessionCols(r.swimmer_id)}); }
+      if(ups.length) await upsertMarks(ups);
       for(const r of dels){ const { error } = await sb.from("swimmer_award_outcomes").delete().eq("club_id",S.club.id).eq("swimmer_id",r.swimmer_id).eq("outcome_id",r.outcome_id); if(error) throw error; }
       S.draft={}; back();
     }catch(e){ $("#saveErr").textContent="Couldn't save: "+(e.message||e); s.disabled=false; s.textContent="Save"; }
