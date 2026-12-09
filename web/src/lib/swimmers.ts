@@ -129,7 +129,7 @@ export function swTimeLabel(r: SwTime): string {
 }
 
 /** Everything the swimmer-report PDF needs (all attendance, all results, all feedback). */
-export async function loadReportData(swimmerId: string) {
+export async function loadReportData(swimmerId: string, clubId?: string | null) {
   const [at, rs, fb] = await Promise.all([
     sb.from("attendance_records").select("session_date, status, present, minutes_attended, session_minutes").eq("swimmer_id", swimmerId).limit(10000),
     sb.from("swim_results").select("event, course, swim_time_display, meet_date").eq("swimmer_id", swimmerId).limit(10000),
@@ -140,7 +140,17 @@ export async function loadReportData(swimmerId: string) {
   // a failure here leaves the section out rather than stopping the report.
   const { loadSwimmerCompare } = await import("./measures");
   const tests = await loadSwimmerCompare(swimmerId).catch(() => []);
+  // Club Awards progress at this club. Optional in the same way: null leaves the section out.
+  let awards: import("./awards").AwardIndex | null = null;
+  if (clubId) {
+    try {
+      const a = await import("./awards");
+      const [ref, data] = await Promise.all([a.loadAwardRef(), a.loadAwardData(clubId, [swimmerId])]);
+      awards = new a.AwardIndex(ref, data);
+    } catch { awards = null; }
+  }
   return {
+    awards,
     attendance: (at.data ?? []) as AttRow[],
     results: (rs.data ?? []) as ResultRow[],
     feedback: (fb.data ?? []) as unknown as FbEntry[],
