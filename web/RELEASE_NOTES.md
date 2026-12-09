@@ -2,6 +2,12 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Swimmer Results tab and Coach monthly log
+- **Swimmer profile → Results** (A-188–A-194, spec `claude/specs/swimmer-profile-results.md`): where the swimmer sits (squad pathway and a summary table), attendance over the last 13 whole weeks, personal bests, Metrics & Measures test set positions (squad and club, ties shown with =, levels only, never ages) with a level graphic, swims against the squad consideration times (County CT × (1 + squad %), from the Squad Standing tables) with a chart and table, and the coach's monthly log. Coaches also see the register check: expected sessions from the timetable, registers missing, and attendance as a range when registers are missing. Download PDF in RRSC branding; coaches can add the feedback form questions.
+- **Monthly log** (A-195–A-202, spec `claude/specs/coach-monthly-log.md`), new in the Daily menu for coaches, head coaches and club admins: pick a squad and month, see Not started / Draft / Published per swimmer and "x of y published". The form is the Coach Feedback Form (questions 1–9, technique table), saves as you type, keeps a frozen data snapshot (Refresh data to retake it), shows last month's focus and that month's session feedback, and keeps every change in a history. Question 9 is coaches-only, under the welfare banner. Published entries appear on the Results tab for parents without question 9.
+- Phone: stacked sections and full-page forms. Desktop: Results in two columns; Monthly log as list + form side by side; history shows months side by side.
+- Needs database migrations `swimmer_results` and `coach_monthly_log`.
+
 ## Unreleased — Squad Standing (Statistics)
 - New Statistics tool **Squad Standing** for the head coach, club admins and the development admin: every Bronze, Silver, Gold and Platinum swimmer in the squad they are listed in, with points out of 100, club rank and a criteria label (Above / Meets / Not meeting / Not assessed), using the rrsc-squad-standing rules.
 - Points = 25% best events (4/5/6 by age) + 25% other races + 25% test set + 25% training. Everything comes from the app: race PBs from the last 12 months against the county and squad consideration times, Metrics & Measures test set points per age year, and attendance over the rolling 90 days (In, Partial fraction, Out).

@@ -9,6 +9,7 @@ export type PageWidth = "form" | "medium" | "wide";
 
 const RULES: [RegExp, PageWidth][] = [
   [/^\/settings$/, "form"],
+  [/^\/monthly-log\/(?!swimmer\/)[^/]+$/, "medium"],
   [/^\/timetables\/(new|[^/]+\/edit)$/, "form"],
   [/^\/admin\/(squads|add-member|move-squad|move-club|deactivate)$/, "form"],
   [/^\/season\/macro\/[^/]+\/weeks$/, "wide"],
