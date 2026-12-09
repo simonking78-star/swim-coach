@@ -2,6 +2,13 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Squad Standing (Statistics)
+- New Statistics tool **Squad Standing** for the head coach, club admins and the development admin: every Bronze, Silver, Gold and Platinum swimmer in the squad they are listed in, with points out of 100, club rank and a criteria label (Above / Meets / Not meeting / Not assessed), using the rrsc-squad-standing rules.
+- Points = 25% best events (4/5/6 by age) + 25% other races + 25% test set + 25% training. Everything comes from the app: race PBs from the last 12 months against the county and squad consideration times, Metrics & Measures test set points per age year, and attendance over the rolling 90 days (In, Partial fraction, Out).
+- **By squad**: four columns on a desktop (two on a tablet, one on a phone), each with its median and label counts. **Ranked list**: 1st to last with a squad colour token; a wide table on a desktop, cards on a phone. Tap a swimmer for the event points behind their score.
+- Flags: Needs to compete, Test needed, squads over 20, moves dated ahead, and swimmers whose squad listing disagrees with their record.
+- Needs database migration `squad_standing` and the 2027 squad consideration times (`supabase/seed/standing_times_rrsc_2027.sql`).
+
 ## Unreleased — Club Awards progression (Statistics)
 - New Statistics tool **Club Awards progression** (head coach, club admin, coaches; not parents or swimmers).
 - **Ranking**: every active swimmer in the club ranked by Club Awards points (award number × % complete, added up; 2,100 max, as Club Standing part 4). Squad filter shows squad rank with club rank alongside. Per-award bars, achieved tokens, the award being worked on.

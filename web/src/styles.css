@@ -1658,3 +1658,49 @@ fieldset.cf-squads legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
 .pdf-part { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: .92rem; cursor: pointer; }
 .pdf-part input { width: 18px; height: 18px; margin: 0; }
 @media (min-width: 700px) { .pdf-parts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* ---------- Statistics → Squad Standing (claude/specs/squad-standing.md) ----------
+   Label colours and squad tokens match the rrsc-squad-standing PDFs.
+   Phone: one column of cards. 700px: two squads side by side. 1200px: all four columns. */
+.ss-explain { max-width: 980px; }
+.ss-key { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .ss-key { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .ss-key { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ss-lab { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: .78rem; display: flex; flex-direction: column; gap: 2px; }
+.ss-lab span { color: var(--text-dim); }
+:is(.ss-lab, .ss-card, .ss-lab-chip).above { background: #C6EFCE; }
+:is(.ss-lab, .ss-card, .ss-lab-chip).meets { background: #fff; }
+:is(.ss-lab, .ss-card, .ss-lab-chip).notmeet { background: #FFC7CE; }
+:is(.ss-lab, .ss-card, .ss-lab-chip).na { background: #E7E6E6; }
+.ss-tag { display: inline-block; font-size: .68rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; margin-left: 4px; color: #1a2332; white-space: nowrap; }
+.ss-tag.compete { background: #FFC000; } .ss-tag.test { background: #9BC2E6; }
+.ss-checks p { margin: 4px 0; }
+.ss-cols { display: grid; gap: 12px; grid-template-columns: 1fr; margin-top: 12px; }
+@media (min-width: 700px) { .ss-cols.n2, .ss-cols.n3, .ss-cols.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .ss-cols.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ss-cols.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ss-col { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; border-top: 5px solid var(--border); min-width: 0; }
+.ss-col.plat { border-top-color: #5B6B7C; } .ss-col.gold { border-top-color: #E8B923; } .ss-col.silv { border-top-color: #BFC5CC; } .ss-col.bron { border-top-color: #B87333; }
+.ss-col-head { font-size: 1.05rem; margin: 0; display: flex; align-items: baseline; gap: 6px; }
+.ss-col-head span { font-weight: 400; color: var(--text-dim); font-size: .85rem; }
+.ss-col-head .ss-count { margin-left: auto; font-weight: 700; color: var(--text); }
+.ss-col-sub { margin: 2px 0 8px; }
+.ss-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ss-card { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.ss-card summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+.ss-card summary::-webkit-details-marker { display: none; }
+.ss-name { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.ss-line { line-height: 1.35; }
+.ss-parts { color: var(--text-dim); }
+.ss-why { font-size: .72rem; }
+.ss-rank { min-width: 26px; font-weight: 800; }
+.ss-detail { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); background: #fff; border-radius: 6px; }
+.ss-detail p { margin: 4px 0; }
+.ss-ev tr.best td { font-weight: 600; }
+.ss-sq { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--grey-bg); margin-left: auto; }
+.ss-sq.plat { background: #5B6B7C; color: #fff; } .ss-sq.gold { background: #E8B923; } .ss-sq.silv { background: #BFC5CC; } .ss-sq.bron { background: #B87333; color: #fff; }
+.ss-table td .ss-sq { margin-left: 0; }
+.ss-table tbody tr:nth-child(even) { background: #FBF4F3; }
+.ss-lab-chip { display: inline-block; font-size: .75rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border); white-space: nowrap; }
+.ss-table th, .ss-table td { white-space: nowrap; }
+.ss-table td.small { white-space: normal; min-width: 160px; }
+@media print { .ss-card { break-inside: avoid; } .ap-tabs, .ap-filters { display: none; } }
