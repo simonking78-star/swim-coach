@@ -58,6 +58,9 @@ const SquadAwards = lazyPage(() => import("./pages/awards/Awards").then(x => ({ 
 const AwardSquadDetail = lazyPage(() => import("./pages/awards/Awards").then(x => ({ default: x.AwardSquadDetail })));
 const CriterionMark = lazyPage(() => import("./pages/awards/Awards").then(x => ({ default: x.CriterionMark })));
 const SwimmerMark = lazyPage(() => import("./pages/awards/Awards").then(x => ({ default: x.SwimmerMark })));
+const MonthlyLogHome = lazyPage(() => import("./pages/monthlylog/MonthlyLog").then(x => ({ default: x.MonthlyLogHome })));
+const MonthlyLogEntry = lazyPage(() => import("./pages/monthlylog/MonthlyLog").then(x => ({ default: x.MonthlyLogEntry })));
+const MonthlyLogHistory = lazyPage(() => import("./pages/monthlylog/MonthlyLog").then(x => ({ default: x.MonthlyLogHistory })));
 const Membership = lazyPage(() => import("./pages/membership/Membership").then(x => ({ default: x.Membership })));
 const Users = lazyPage(() => import("./pages/admin/Users").then(x => ({ default: x.Users })));
 const AppDev = lazyPage(() => import("./pages/AppDev").then(x => ({ default: x.AppDev })));
@@ -125,6 +128,9 @@ function Gate() {
           <Route path="awards/squad/:sq/award/:aw" element={wait(<AwardSquadDetail />)} />
           <Route path="awards/squad/:sq/award/:aw/c/:outcome" element={wait(<CriterionMark />)} />
           <Route path="awards/squad/:sq/swimmer/:sw" element={wait(<SwimmerMark />)} />
+          <Route path="monthly-log" element={wait(<MonthlyLogHome />)} />
+          <Route path="monthly-log/swimmer/:swimmerId" element={wait(<MonthlyLogHistory />)} />
+          <Route path="monthly-log/:swimmerId" element={wait(<MonthlyLogEntry />)} />
           <Route path="membership" element={wait(<Membership />)} />
           <Route path="admin" element={wait(<Admin />)} />
           <Route path="admin/squads" element={wait(<ManageSquads />)} />

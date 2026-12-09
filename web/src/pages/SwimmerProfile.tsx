@@ -1,6 +1,6 @@
 import { lazyPage } from "../lib/lazyPage";
 import { Suspense, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
 import { useClub } from "../club/ClubProvider";
@@ -20,6 +20,7 @@ import { AwardsProfileCard, ProfileAwardTokens } from "../components/awardParts"
 
 const EventChart = lazyPage(() => import("../components/EventChart"));
 const TestSetCard = lazyPage(() => import("../components/TestSetCard"));
+const ResultsTab = lazyPage(() => import("./swimmer/ResultsTab").then(x => ({ default: x.ResultsTab })));
 const MedicalCard = lazyPage(() => import("./membership/AthleteProfile").then(x => ({ default: x.MedicalCard })));
 
 export function SwimmerProfile() {
@@ -27,6 +28,9 @@ export function SwimmerProfile() {
   const { access } = useAuth();
   const { club, clubId } = useClub();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "results" ? "results" : "profile";
+  const setTab = (t: "profile" | "results") => setParams(t === "results" ? { tab: "results" } : {}, { replace: true });
   const [event, setEvent] = useState<string | null>(null);
   const [pdf, setPdf] = useState<{ busy: boolean; msg?: string }>({ busy: false });
   const [pdfOpen, setPdfOpen] = useState(false);
@@ -78,7 +82,7 @@ export function SwimmerProfile() {
     <>
       <p className="crumb"><Link to="/swimmers">‹ Swimmers</Link></p>
       <section className="card">
-        <SwitchSwimmer currentId={id} onPick={sid => { setEvent(null); navigate(`/swimmers/${sid}`); }} />
+        <SwitchSwimmer currentId={id} onPick={sid => { setEvent(null); navigate(`/swimmers/${sid}${tab === "results" ? "?tab=results" : ""}`); }} />
         {swimmer.isLoading && <p className="dim">Loading…</p>}
         {swimmer.error && <p className="msg error">Couldn't load this swimmer.</p>}
         {swimmer.data === null && <p className="notice warn">This swimmer isn't on record, or your role can't see them.</p>}
@@ -145,6 +149,17 @@ export function SwimmerProfile() {
       </section>
 
       {sw && (
+        <div className="seg seg-2 tabs profile-tabs" role="tablist" aria-label="Swimmer profile">
+          <button type="button" role="tab" aria-selected={tab === "profile"} className={"seg-btn" + (tab === "profile" ? " on" : "")} onClick={() => setTab("profile")}>Profile</button>
+          <button type="button" role="tab" aria-selected={tab === "results"} className={"seg-btn" + (tab === "results" ? " on" : "")} onClick={() => setTab("results")}>Results</button>
+        </div>
+      )}
+
+      {sw && tab === "results" && (
+        <Suspense fallback={<section className="card"><p className="dim">Loading results…</p></section>}><ResultsTab swimmerId={sw.id} /></Suspense>
+      )}
+
+      {sw && tab === "profile" && (
         <div className="profile-grid">
           <section className="card">
             <h2 className="card-title">Attendance</h2>

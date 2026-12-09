@@ -5,7 +5,7 @@
 export type Role = "superadmin" | "club_admin" | "head_coach" | "coach" | "helper" | "parent" | "swimmer";
 export type Section =
   | "attendance" | "feedback" | "plans" | "timetables" | "season"
-  | "roster" | "stats" | "stopwatch" | "admin" | "appdev" | "membership" | "medical" | "registrations" | "awards";
+  | "roster" | "stats" | "stopwatch" | "admin" | "appdev" | "membership" | "medical" | "registrations" | "awards" | "monthlylog";
 /** E edit · SE edit own squads · R read · SR read own squads · CR read own child/self · N none */
 export type Level = "E" | "SE" | "R" | "SR" | "CR" | "N";
 
@@ -27,7 +27,10 @@ export const ACCESS_MATRIX: Record<Section, Partial<Record<Role, Level>>> = {
   // Competition registrations (claude/specs/season-plan-desktop.md, 13 Nov 2026): coaches record their own squads
   registrations: { superadmin: "E", club_admin: "E", head_coach: "E", coach: "SE" },
   // Swim England Club Awards (claude/specs/club-awards.md, 23 Nov 2026): coaches mark their own squads
-  awards:     { superadmin: "E", club_admin: "E", head_coach: "E", coach: "SE", helper: "SR", parent: "CR", swimmer: "CR" }
+  awards:     { superadmin: "E", club_admin: "E", head_coach: "E", coach: "SE", helper: "SR", parent: "CR", swimmer: "CR" },
+  // Coach monthly log (claude/specs/coach-monthly-log.md, 9 Dec 2026): the database uses write-level
+  // feedback access. Parents see published entries on the profile only, never this section.
+  monthlylog: { superadmin: "E", club_admin: "E", head_coach: "E", coach: "SE" }
 };
 
 const RANK: Record<Level, number> = { N: 0, CR: 1, SR: 2, R: 3, SE: 4, E: 5 };
