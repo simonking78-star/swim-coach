@@ -10,7 +10,7 @@ import { parseTimeStr, type ResultRow } from "../lib/results";
 import {
   deleteStopwatchTime, loadAttendanceMonths, monthName, loadFeedbackArchive, loadReportData, loadResults, loadStopwatchTimes, loadSwimmer, swTimeLabel
 } from "../lib/swimmers";
-import { shareSwimmerPdf } from "../lib/swimmerPdf";
+import { PDF_SECTIONS, shareSwimmerPdf, type PdfSection } from "../lib/swimmerPdf";
 import { AREA_RATINGS, askAIReportSummary, type AreaRating, type ReportSummary } from "../lib/reportSummary";
 import { Modal } from "../components/Modal";
 import { fmtDate } from "../lib/util";
@@ -34,6 +34,19 @@ export function SwimmerProfile() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMsg, setAiMsg] = useState<string | null>(null);
   const canAI = canEdit(sectionLevel(access, "feedback"));
+  // Sections to include, remembered on this device for next time.
+  const canAwards = sectionLevel(access, "awards") !== "N";
+  const pdfChoices = PDF_SECTIONS.filter(s => s.key !== "awards" || canAwards);
+  const [parts, setParts] = useState<Record<PdfSection, boolean>>(() => {
+    const all = { attendance: true, pbs: true, tests: true, awards: true, feedback: true };
+    try { return { ...all, ...JSON.parse(localStorage.getItem("swimmerPdfParts") || "{}") }; } catch { return all; }
+  });
+  const saveParts = (next: Record<PdfSection, boolean>) => {
+    setParts(next);
+    try { localStorage.setItem("swimmerPdfParts", JSON.stringify(next)); } catch { /* not kept */ }
+  };
+  const setAll = (v: boolean) => saveParts(Object.fromEntries(PDF_SECTIONS.map(s => [s.key, v])) as Record<PdfSection, boolean>);
+  const anyPart = pdfChoices.some(s => parts[s.key]);
 
   const swimmer = useQuery({ queryKey: ["swimmer", id], enabled: !!id, queryFn: () => loadSwimmer(id!) });
   const att = useQuery({ queryKey: ["swp_att", id], enabled: !!id, queryFn: () => loadAttendanceMonths(id!) });
@@ -44,7 +57,7 @@ export function SwimmerProfile() {
     if (!sw) return;
     setPdf({ busy: true });
     try {
-      await shareSwimmerPdf(sw, club ?? "", await loadReportData(sw.id, sectionLevel(access, "awards") !== "N" ? clubId : null), withSummary);
+      await shareSwimmerPdf(sw, club ?? "", await loadReportData(sw.id, canAwards && parts.awards ? clubId : null), parts.feedback ? withSummary : null, parts);
       setPdf({ busy: false }); setPdfOpen(false); setSummary(null);
     }
     catch (e) { setPdf({ busy: false, msg: "Couldn't create the PDF — " + (e as Error).message }); }
@@ -80,22 +93,41 @@ export function SwimmerProfile() {
               <button type="button" className="btn small" onClick={() => { setPdf({ busy: false }); setPdfOpen(true); }} disabled={pdf.busy}>{pdf.busy ? "Building PDF…" : "PDF report"}</button>
             </div>
             {pdf.msg && !pdfOpen && <p className="msg error" role="alert">{pdf.msg}</p>}
-            <p className="hint">The PDF covers attendance, personal bests, test sets, Club Awards and feedback.</p>
+            <p className="hint">Choose which parts go in the PDF: attendance, personal bests, test sets, Club Awards and feedback.</p>
             <Modal open={pdfOpen} onClose={() => setPdfOpen(false)} title="PDF report" wide={!!summary}>
               {!summary && (
                 <>
-                  <p className="dim">Attendance, personal bests, test sets and Club Awards are always included. Choose how feedback appears.</p>
+                  <fieldset className="pdf-parts">
+                    <legend>Include</legend>
+                    <div className="pdf-quick">
+                      <button type="button" className="btn small" onClick={() => setAll(true)}>All</button>
+                      <button type="button" className="btn small" onClick={() => setAll(false)}>None</button>
+                    </div>
+                    {pdfChoices.map(s => (
+                      <label key={s.key} className="pdf-part">
+                        <input type="checkbox" checked={parts[s.key]} onChange={e => saveParts({ ...parts, [s.key]: e.target.checked })} />
+                        {s.label}
+                      </label>
+                    ))}
+                  </fieldset>
+                  {!anyPart && <p className="msg error">Tick at least one part.</p>}
                   <div className="pdf-choice">
-                    <button type="button" className="btn" onClick={() => makePdf(null)} disabled={pdf.busy || aiBusy}>
-                      {pdf.busy ? "Building PDF…" : "All feedback notes"}
-                    </button>
-                    {canAI && (
-                      <button type="button" className="btn primary" onClick={summarise} disabled={pdf.busy || aiBusy}>
-                        {aiBusy ? "Summarising…" : "Parent summary (AI)"}
+                    {parts.feedback && canAI ? (
+                      <>
+                        <button type="button" className="btn" onClick={() => makePdf(null)} disabled={pdf.busy || aiBusy}>
+                          {pdf.busy ? "Building PDF…" : "Create PDF – all feedback notes"}
+                        </button>
+                        <button type="button" className="btn primary" onClick={summarise} disabled={pdf.busy || aiBusy}>
+                          {aiBusy ? "Summarising…" : "Parent summary (AI)"}
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="btn primary" onClick={() => makePdf(null)} disabled={pdf.busy || !anyPart}>
+                        {pdf.busy ? "Building PDF…" : "Create PDF"}
                       </button>
                     )}
                   </div>
-                  {canAI && <p className="hint">Parent summary: AI reads every coach's feedback and writes a short, plain-English page for parents showing each area and what needs developing. You check and edit it before the PDF is made.</p>}
+                  {parts.feedback && canAI && <p className="hint">Parent summary: AI reads every coach's feedback and writes a short, plain-English page for parents showing each area and what needs developing. You check and edit it before the PDF is made.</p>}
                   {aiMsg && <p className="msg error" role="alert">{aiMsg}</p>}
                 </>
               )}
