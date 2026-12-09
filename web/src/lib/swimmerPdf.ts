@@ -20,8 +20,12 @@ import type { AreaRating, ReportSummary } from "./reportSummary";
 type RGB = [number, number, number];
 interface Who { full_name: string; squad: string | null; date_of_birth: string | null; }
 
-export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], results: ResultRow[], feedback: FbEntry[], tests: SwimmerCompare[] = [], opts: { awards?: AwardIndex | null; swimmerId?: string; summary?: ReportSummary | null } = {}) {
+export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], results: ResultRow[], feedback: FbEntry[], tests: SwimmerCompare[] = [], opts: { awards?: AwardIndex | null; swimmerId?: string; summary?: ReportSummary | null; sections?: Partial<Record<PdfSection, boolean>> } = {}) {
   const { awards = null, swimmerId, summary = null } = opts;
+  // Sections the coach ticked (all when not given); numbered in order of what's included.
+  const on = (k: PdfSection) => opts.sections?.[k] ?? true;
+  let secNo = 0;
+  const num = () => ++secNo;
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
@@ -83,8 +87,9 @@ export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], resu
     }
   };
 
-  // ---- 1. Attendance ----
-  sectionHead("1. Attendance");
+  // ---- Attendance ----
+  if (on("attendance")) {
+  sectionHead(`${num()}. Attendance`);
   const now = todayLocal().date;
   const since30 = isoAdd(now, -30), since90 = isoAdd(now, -90);
   // The one rule: hours (In = whole session, Partial = minutes attended) and
@@ -107,9 +112,11 @@ export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], resu
     para("No attendance has been recorded for this swimmer yet.", { color: DIM });
   }
   y += 8;
+  }
 
-  // ---- 2. Personal best times ----
-  sectionHead("2. Personal best times", 150);
+  // ---- Personal best times ----
+  if (on("pbs")) {
+  sectionHead(`${num()}. Personal best times`, 150);
   const best = bestTimes(results);
   const cell = (ev: string, c: string, f: "t" | "d") => { const b = best[`${ev}|${c}`]; return b ? (f === "t" ? b.time : fmtDate(b.date)) : "-"; };
   table(
@@ -121,9 +128,11 @@ export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], resu
   );
   para("Fastest swim on record in each event and course.", { size: 8.5, color: DIM });
   y += 10;
+  }
 
-  // ---- 3. Test sets ----
-  sectionHead("3. Test sets", 150);
+  // ---- Test sets ----
+  if (on("tests")) {
+  sectionHead(`${num()}. Test sets`, 150);
   if (!tests.length) {
     para("No graded test set on record.", { color: DIM });
   } else {
@@ -187,14 +196,13 @@ export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], resu
     }
   }
   y += 8;
+  }
 
-  // ---- 4. Club Awards ----
+  // ---- Club Awards ----
   // Left out when the awards couldn't be loaded (no club, no access, or the database
   // hasn't had the Club Awards update), so the report still prints.
-  let fbNo = 4;
-  if (awards && swimmerId) {
-    fbNo = 5;
-    sectionHead("4. Club Awards", 150);
+  if (on("awards") && awards && swimmerId) {
+    sectionHead(`${num()}. Club Awards`, 150);
     const hex = (h: string): RGB => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); const n = m ? parseInt(m[1], 16) : 0x0b2545; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
     const ST_COL: Record<CritStatus, RGB> = { none: [214, 222, 232], red: [214, 64, 64], amber: [232, 160, 32], green: [15, 150, 80], done: [15, 122, 62] };
     const levels = awards.ref.levels;
@@ -275,7 +283,8 @@ export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], resu
   }
 
   // ---- Feedback ----
-  sectionHead(summary ? `${fbNo}. Feedback summary` : `${fbNo}. Feedback`, 150);
+  if (on("feedback")) {
+  sectionHead(summary ? `${num()}. Feedback summary` : `${num()}. Feedback`, 150);
   if (summary) {
     const RATE: Record<AreaRating, { fill: RGB; text: RGB }> = {
       "Focus next": { fill: [253, 236, 214], text: [160, 82, 0] },
@@ -364,6 +373,7 @@ export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], resu
       y += 4;
     }
   }
+  }
 
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
@@ -374,8 +384,17 @@ export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], resu
   return doc;
 }
 
-export async function shareSwimmerPdf(sw: Who & { id?: string }, club: string, data: { attendance: AttRow[]; results: ResultRow[]; feedback: FbEntry[]; tests?: SwimmerCompare[]; awards?: AwardIndex | null }, summary: ReportSummary | null = null) {
-  const doc = await buildSwimmerPdf(sw, club, data.attendance, data.results, data.feedback, data.tests ?? [], { awards: data.awards ?? null, swimmerId: sw.id, summary });
+export type PdfSection = "attendance" | "pbs" | "tests" | "awards" | "feedback";
+export const PDF_SECTIONS: { key: PdfSection; label: string }[] = [
+  { key: "attendance", label: "Attendance" },
+  { key: "pbs", label: "Personal best times" },
+  { key: "tests", label: "Test sets" },
+  { key: "awards", label: "Club Awards" },
+  { key: "feedback", label: "Feedback" }
+];
+
+export async function shareSwimmerPdf(sw: Who & { id?: string }, club: string, data: { attendance: AttRow[]; results: ResultRow[]; feedback: FbEntry[]; tests?: SwimmerCompare[]; awards?: AwardIndex | null }, summary: ReportSummary | null = null, sections?: Partial<Record<PdfSection, boolean>>) {
+  const doc = await buildSwimmerPdf(sw, club, data.attendance, data.results, data.feedback, data.tests ?? [], { awards: data.awards ?? null, swimmerId: sw.id, summary, sections });
   const slug = pdfSafe(sw.full_name || "swimmer").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   const filename = `swimmer-report-${slug || "swimmer"}-${todayLocal().date}.pdf`;
   const file = new File([doc.output("blob")], filename, { type: "application/pdf" });
