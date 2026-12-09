@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
-import { LEVEL_NOTE, sectionLevel } from "../../lib/access";
+import { LEVEL_NOTE, isHeadCoachUp, sectionLevel } from "../../lib/access";
+import { useClub } from "../../club/ClubProvider";
 
 // Statistics landing: the tools. Club Awards progression ranks swimmers, so not for parents/swimmers. Monthly Squad Review is squad totals,
 // so it needs Statistics and Feedback read for squads (not parents/swimmers).
@@ -11,6 +12,7 @@ export function StatsBack() {
 
 export function StatsHub() {
   const { access } = useAuth();
+  const { clubId } = useClub();
   const st = sectionLevel(access, "stats"), fb = sectionLevel(access, "feedback");
   const squadReview = !(st === "N" || st === "CR" || fb === "N" || fb === "CR");
   const aw = sectionLevel(access, "awards");
@@ -23,6 +25,8 @@ export function StatsHub() {
     { to: "tests", icon: "🗄️", title: "Legacy test sets", sub: "Test & Assess archive from before Metrics & Measures" },
     { to: "compare", icon: "⚖️", title: "Swimmer Comparison", sub: "A swimmer vs another swimmer, their birth-year average or a squad average" },
     ...(awardsRank ? [{ to: "awards", icon: "🎖️", title: "Club Awards progression", sub: "Every swimmer ranked on Club Awards 1–6, and progress in six skill segments, by squad" }] : []),
+    // Squad Standing ranks named swimmers against squad criteria: head coach and above (claude/specs/squad-standing.md).
+    ...(isHeadCoachUp(access, clubId) ? [{ to: "standing", icon: "🏅", title: "Squad Standing", sub: "Bronze to Platinum: points, club rank and squad criteria for every swimmer" }] : []),
     ...(squadReview ? [{ to: "squad-review", icon: "📅", title: "Monthly Squad Review", sub: "Attendance, race times, skills & feedback by squad, month on month" }] : [])
   ];
   return (
