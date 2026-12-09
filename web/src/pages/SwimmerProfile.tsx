@@ -11,6 +11,8 @@ import {
   deleteStopwatchTime, loadAttendanceMonths, monthName, loadFeedbackArchive, loadReportData, loadResults, loadStopwatchTimes, loadSwimmer, swTimeLabel
 } from "../lib/swimmers";
 import { shareSwimmerPdf } from "../lib/swimmerPdf";
+import { AREA_RATINGS, askAIReportSummary, type AreaRating, type ReportSummary } from "../lib/reportSummary";
+import { Modal } from "../components/Modal";
 import { fmtDate } from "../lib/util";
 import { fmtSessions } from "../lib/attendance";
 import { EntryBody } from "../components/feedbackParts";
@@ -23,21 +25,36 @@ const MedicalCard = lazyPage(() => import("./membership/AthleteProfile").then(x 
 export function SwimmerProfile() {
   const { id } = useParams();
   const { access } = useAuth();
-  const { club } = useClub();
+  const { club, clubId } = useClub();
   const navigate = useNavigate();
   const [event, setEvent] = useState<string | null>(null);
   const [pdf, setPdf] = useState<{ busy: boolean; msg?: string }>({ busy: false });
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const [summary, setSummary] = useState<ReportSummary | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMsg, setAiMsg] = useState<string | null>(null);
+  const canAI = canEdit(sectionLevel(access, "feedback"));
 
   const swimmer = useQuery({ queryKey: ["swimmer", id], enabled: !!id, queryFn: () => loadSwimmer(id!) });
   const att = useQuery({ queryKey: ["swp_att", id], enabled: !!id, queryFn: () => loadAttendanceMonths(id!) });
   const results = useQuery({ queryKey: ["swp_results", id], enabled: !!id, queryFn: () => loadResults(id!) });
   const sw = swimmer.data;
 
-  const makePdf = async () => {
+  const makePdf = async (withSummary: ReportSummary | null) => {
     if (!sw) return;
     setPdf({ busy: true });
-    try { await shareSwimmerPdf(sw, club ?? "", await loadReportData(sw.id)); setPdf({ busy: false }); }
+    try {
+      await shareSwimmerPdf(sw, club ?? "", await loadReportData(sw.id, sectionLevel(access, "awards") !== "N" ? clubId : null), withSummary);
+      setPdf({ busy: false }); setPdfOpen(false); setSummary(null);
+    }
     catch (e) { setPdf({ busy: false, msg: "Couldn't create the PDF — " + (e as Error).message }); }
+  };
+  const summarise = async () => {
+    if (!sw) return;
+    setAiBusy(true); setAiMsg(null);
+    try { setSummary(await askAIReportSummary(sw.id)); }
+    catch (e) { setAiMsg((e as Error).message); }
+    finally { setAiBusy(false); }
   };
 
   if (sectionLevel(access, "roster") === "N") {
@@ -60,10 +77,37 @@ export function SwimmerProfile() {
                 <h1 className="profile-name">{sw.full_name}</h1>
                 <p className="dim">{[sw.squad, sw.age != null ? `Age ${sw.age}` : null, sw.date_of_birth ? `Born ${sw.date_of_birth.slice(0, 4)}` : null].filter(Boolean).join(" · ")}</p>
               </div>
-              <button type="button" className="btn small" onClick={makePdf} disabled={pdf.busy}>{pdf.busy ? "Building PDF…" : "PDF report"}</button>
+              <button type="button" className="btn small" onClick={() => { setPdf({ busy: false }); setPdfOpen(true); }} disabled={pdf.busy}>{pdf.busy ? "Building PDF…" : "PDF report"}</button>
             </div>
-            {pdf.msg && <p className="msg error" role="alert">{pdf.msg}</p>}
-            <p className="hint">The PDF covers attendance, personal bests, test sets and feedback.</p>
+            {pdf.msg && !pdfOpen && <p className="msg error" role="alert">{pdf.msg}</p>}
+            <p className="hint">The PDF covers attendance, personal bests, test sets, Club Awards and feedback.</p>
+            <Modal open={pdfOpen} onClose={() => setPdfOpen(false)} title="PDF report" wide={!!summary}>
+              {!summary && (
+                <>
+                  <p className="dim">Attendance, personal bests, test sets and Club Awards are always included. Choose how feedback appears.</p>
+                  <div className="pdf-choice">
+                    <button type="button" className="btn" onClick={() => makePdf(null)} disabled={pdf.busy || aiBusy}>
+                      {pdf.busy ? "Building PDF…" : "All feedback notes"}
+                    </button>
+                    {canAI && (
+                      <button type="button" className="btn primary" onClick={summarise} disabled={pdf.busy || aiBusy}>
+                        {aiBusy ? "Summarising…" : "Parent summary (AI)"}
+                      </button>
+                    )}
+                  </div>
+                  {canAI && <p className="hint">Parent summary: AI reads every coach's feedback and writes a short, plain-English page for parents showing each area and what needs developing. You check and edit it before the PDF is made.</p>}
+                  {aiMsg && <p className="msg error" role="alert">{aiMsg}</p>}
+                </>
+              )}
+              {summary && <SummaryEditor value={summary} onChange={setSummary} />}
+              {summary && (
+                <div className="btn-row sum-actions">
+                  <button type="button" className="btn" onClick={() => setSummary(null)} disabled={pdf.busy}>Back</button>
+                  <button type="button" className="btn primary" onClick={() => makePdf(summary)} disabled={pdf.busy}>{pdf.busy ? "Building PDF…" : "Create PDF"}</button>
+                </div>
+              )}
+              {pdf.msg && <p className="msg error" role="alert">{pdf.msg}</p>}
+            </Modal>
           </>
         )}
       </section>
@@ -237,5 +281,52 @@ function FeedbackArchive({ swimmerId }: { swimmerId: string }) {
       {q.data && q.data.length === 0 && <p className="dim">No feedback on record.</p>}
       {q.data?.map(r => <div key={r.id} className="archive-item"><EntryBody e={r} /></div>)}
     </section>
+  );
+}
+
+/** Coach check of the AI parent summary before it goes into the PDF.
+ *  Phone: one column. Desktop (wide modal): areas in two columns. */
+function SummaryEditor({ value, onChange }: { value: ReportSummary; onChange: (v: ReportSummary) => void }) {
+  const set = (p: Partial<ReportSummary>) => onChange({ ...value, ...p });
+  const setArea = (i: number, p: Partial<ReportSummary["areas"][number]>) => set({ areas: value.areas.map((a, k) => (k === i ? { ...a, ...p } : a)) });
+  return (
+    <div className="sum-edit">
+      {value.coach_checks.length > 0 && (
+        <div className="notice warn">
+          <strong>Check before sharing</strong>
+          <ul>{value.coach_checks.map((c, i) => <li key={i}>{c}</li>)}</ul>
+        </div>
+      )}
+      <label className="sum-label">Overall<textarea rows={3} value={value.headline} onChange={e => set({ headline: e.target.value })} /></label>
+      <fieldset className="sum-fs">
+        <legend>What to work on next</legend>
+        {value.priorities.map((p, i) => (
+          <div key={i} className="sum-pri">
+            <textarea rows={2} aria-label={`Priority ${i + 1}`} value={p} onChange={e => set({ priorities: value.priorities.map((x, k) => (k === i ? e.target.value : x)) })} />
+            <button type="button" className="icon-btn plain" aria-label={`Remove priority ${i + 1}`} onClick={() => set({ priorities: value.priorities.filter((_, k) => k !== i) })}>✕</button>
+          </div>
+        ))}
+        {value.priorities.length < 3 && <button type="button" className="btn small" onClick={() => set({ priorities: [...value.priorities, ""] })}>Add priority</button>}
+      </fieldset>
+      <fieldset className="sum-fs">
+        <legend>Areas</legend>
+        <div className="sum-areas">
+          {value.areas.map((a, i) => (
+            <div key={i} className={"sum-area r-" + a.rating.replace(" ", "-").toLowerCase()}>
+              <div className="sum-area-head">
+                <input aria-label="Area" value={a.area} onChange={e => setArea(i, { area: e.target.value })} />
+                <select aria-label={`Where ${a.area || "this area"} is`} value={a.rating} onChange={e => setArea(i, { rating: e.target.value as AreaRating })}>
+                  {AREA_RATINGS.map(r => <option key={r}>{r}</option>)}
+                </select>
+                <button type="button" className="icon-btn plain" aria-label={`Remove ${a.area || "area"}`} onClick={() => set({ areas: value.areas.filter((_, k) => k !== i) })}>✕</button>
+              </div>
+              <label className="sum-label">Going well<textarea rows={2} value={a.going_well} onChange={e => setArea(i, { going_well: e.target.value })} /></label>
+              <label className="sum-label">To develop next<textarea rows={2} value={a.next_step} onChange={e => setArea(i, { next_step: e.target.value })} /></label>
+            </div>
+          ))}
+        </div>
+      </fieldset>
+      <label className="sum-label">How you can help<textarea rows={2} value={value.help_at_home} onChange={e => set({ help_at_home: e.target.value })} /></label>
+    </div>
   );
 }

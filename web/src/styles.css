@@ -1630,3 +1630,23 @@ fieldset.cf-squads legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
   .aw-head .aw-session select { min-width: 300px; }
   .aw-head .aw-session .small { text-align: right; }
 }
+
+/* Swimmer PDF report: choice + AI parent summary check (phone one column, desktop two). */
+.pdf-choice { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; }
+.sum-edit { display: grid; gap: 10px; max-height: calc(100dvh - 190px); overflow-y: auto; padding-right: 2px; }
+.sum-edit .notice ul { margin: 4px 0 0; padding-left: 18px; }
+.sum-label { display: grid; gap: 3px; font-size: .84rem; font-weight: 600; color: var(--navy); }
+.sum-edit textarea, .sum-edit input, .sum-edit select { font: inherit; font-weight: 400; font-size: .9rem; padding: 5px 7px; border: 1px solid var(--line, #cfd8e3); border-radius: 6px; width: 100%; box-sizing: border-box; }
+.sum-fs { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.sum-fs legend { font-size: .84rem; font-weight: 700; color: var(--navy); padding: 0 0 4px; }
+.sum-pri { display: flex; gap: 4px; align-items: flex-start; }
+.sum-areas { display: grid; gap: 8px; }
+.sum-area { border: 1px solid var(--line, #cfd8e3); border-left-width: 4px; border-radius: 8px; padding: 6px 8px; display: grid; gap: 5px; }
+.sum-area.r-strength { border-left-color: #0f7a3e; }
+.sum-area.r-developing { border-left-color: #1e5aaa; }
+.sum-area.r-focus-next { border-left-color: #a05200; }
+.sum-area-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; align-items: center; }
+.sum-area-head input { font-weight: 700; }
+.sum-area-head select { width: auto; }
+.sum-actions { justify-content: flex-end; margin-top: 10px; }
+@media (min-width: 900px) { .sum-areas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
