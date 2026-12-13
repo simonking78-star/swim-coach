@@ -837,12 +837,14 @@ function buildPlanPdf(p, items){
   const {jsPDF}=window.jspdf, doc=new jsPDF({unit:"mm",format:"a4"});
   const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), L=15, R=W-15, BR=[11,37,69], GR=[0,114,158], MU=[91,107,127];
   let y=0;
-  const band=()=>{ doc.setFillColor(...BR); doc.rect(0,0,W,28,"F"); doc.setTextColor(255,255,255);
+  // Print-friendly header: no filled band, just text and a 3px (0.79mm) rule underneath.
+  const band=()=>{ doc.setTextColor(21,33,27);
     doc.setFont("helvetica","bold"); doc.setFontSize(17); doc.text(pdfSafe(doc.splitTextToSize(p.title||"Session plan",R-L)[0]),L,12);
     doc.setFont("helvetica","normal"); doc.setFontSize(10.5);
     doc.text(pdfSafe([squadName(p.squad_id),p.intended_date?niceDate(p.intended_date):"",p.pool_size,p.coach].filter(Boolean).join("  ·  ")),L,19);
     doc.setFont("helvetica","bold"); doc.text(pdfSafe(m(p.total_distance_m)),R,19,{align:"right"});
     if(p.session_focus||p.training_zone){doc.setFont("helvetica","normal");doc.text(pdfSafe("Focus: "+(p.session_focus||p.training_zone)),L,25);}
+    doc.setDrawColor(21,33,27); doc.setLineWidth(.79); doc.line(L,29,R,29);
     doc.setTextColor(21,33,27); y=38; };
   const need=h=>{ if(y+h>H-16){ doc.addPage(); band(); } };
   band();
