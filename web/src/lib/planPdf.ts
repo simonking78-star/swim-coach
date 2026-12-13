@@ -7,7 +7,9 @@ import { fmtDate, todayLocal } from "./util";
 // buildPlanPdf() / exportDrillPdf(). jsPDF loads only when one is made.
 
 type RGB = [number, number, number];
-const NAVY: RGB = [11, 37, 69], TEXT: RGB = [26, 35, 50], DIM: RGB = [91, 107, 127], WHITE: RGB = [255, 255, 255];
+const NAVY: RGB = [11, 37, 69], TEXT: RGB = [26, 35, 50], DIM: RGB = [91, 107, 127];
+// Header rule: 3px (CSS px = 0.75pt). The PDFs go to print, so no filled colour bands.
+const RULE = 2.25;
 
 export async function buildPlanPdf(plan: Plan, squadName?: string) {
   const { jsPDF } = await import("jspdf");
@@ -18,8 +20,8 @@ export async function buildPlanPdf(plan: Plan, squadName?: string) {
   const ensure = (h: number) => { if (y + h > pageH - 40) { doc.addPage(); y = 50; } };
   const font = (style: string, size: number, color: RGB = TEXT) => { doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(...color); };
 
-  doc.setFillColor(...NAVY); doc.rect(0, 0, pageW, 74, "F");
-  font("bold", 16, WHITE);
+  // Print-friendly header: no filled band, just text and a 3px rule underneath.
+  font("bold", 16, TEXT);
   doc.text(doc.splitTextToSize(pdfSafe(plan.title || "Session Plan"), pageW - 80), marginL, 36);
   const meta: string[] = [];
   if (plan.intended_date) meta.push("For " + fmtDate(plan.intended_date));
@@ -29,8 +31,9 @@ export async function buildPlanPdf(plan: Plan, squadName?: string) {
   if (plan.total_distance_m) meta.push(plan.total_distance_m.toLocaleString("en-GB") + "m total");
   if (plan.training_zone) meta.push("Zone: " + plan.training_zone);
   if ((plan.stroke_skills || []).length) meta.push(plan.stroke_skills!.map(normSkill).join(", "));
-  font("normal", 9.5, WHITE);
+  font("normal", 9.5, TEXT);
   doc.text(pdfSafe(meta.join("   ·   ")), marginL, 58);
+  doc.setDrawColor(...TEXT); doc.setLineWidth(RULE); doc.line(marginL, 68, pageW - 40, 68);
 
   const lines = (text: string, w: number) => doc.splitTextToSize(pdfSafe(text), w) as string[];
   for (const b of plan.content || []) {
@@ -97,11 +100,11 @@ export async function exportDrillPdf(d: FullDrill) {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const marginL = 40, pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
   let y = 92;
-  doc.setFillColor(...NAVY); doc.rect(0, 0, pageW, 70, "F");
-  doc.setTextColor(...WHITE); doc.setFont("helvetica", "bold"); doc.setFontSize(16);
+  doc.setTextColor(...TEXT); doc.setFont("helvetica", "bold"); doc.setFontSize(16);
   doc.text(pdfSafe(d.drill_name || "Drill"), marginL, 36);
   doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
   doc.text(pdfSafe(d.stroke || ""), marginL, 54);
+  doc.setDrawColor(...TEXT); doc.setLineWidth(RULE); doc.line(marginL, 64, pageW - 40, 64);
   const fields: [string, string | null][] = [
     ["Also known as", (d.pseudonyms || []).join(", ")], ["Primary purpose", d.primary_purpose], ["BLABT / focus", d.blabt],
     ["Biomechanical", d.biomechanical], ["Equipment", d.equipment], ["Regression", d.regression], ["Progression", d.progression]
