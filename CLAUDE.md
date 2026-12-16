@@ -43,6 +43,15 @@ The pilot club is Redhill and Reigate Swimming Club (RRSC, club code RERS). Simo
 - Test-set comparisons show every squad tested and its average score as information. They never label squads "above" or "below".
 - Test-set scoring uses the swimmer's age at the end of the year.
 
+## How changes are made
+
+Three specialists live in `.claude/agents/`. Use them as follows:
+
+1. **Plan:** for anything bigger than a small fix, write a short plan and show it to Simon before building. For screen or layout work, run `design-reviewer` first and build from its list.
+2. **Build:** work on a branch, not `main`. Branch deploys and deploy previews point at staging.
+3. **Check:** after any migration, edge function or change to who can see what, run `security-auditor`. Before merging, run `release-tester`. Fix what they find, then run them again.
+4. **Ship:** merge to `main` only when Simon approves. Apply the migration to staging first, then production. Add a line to `web/RELEASE_NOTES.md`, and update the App dev list (`app_dev_tasks`).
+
 ## Related
 
 - The coach CPD and RPL builder site is a separate repository and Netlify site, `coach-cpd`, sharing this Supabase project.
