@@ -946,9 +946,8 @@ button.nav-item { width: 100%; border: 0; background: none; font: inherit; font-
 .help-steps { margin: .5rem 0 .5rem 1.25rem; padding: 0; display: grid; gap: .4rem; }
 details summary { cursor: pointer; min-height: 2.5rem; display: flex; align-items: center; }
 /* The flex summary loses the browser's arrow, so draw one (sections that draw their own are left out) */
-details:not(.res-section):not(.ss-card):not(.ml-aside-block) > summary::before { content: "▸"; margin-right: 6px; flex: none; color: var(--text-dim); }
-details[open]:not(.res-section):not(.ss-card):not(.ml-aside-block) > summary::before { content: "▾"; }
-.ap-ladder details > summary::before { content: none; }
+details:where(:not(.res-section, .ss-card, .ml-aside-block, .ap-ladder *)) > summary::before { content: "▸"; margin-right: 6px; flex: none; color: var(--text-dim); }
+details[open]:where(:not(.res-section, .ss-card, .ml-aside-block, .ap-ladder *)) > summary::before { content: "▾"; }
 
 /* Attendance register: distance, lane, note */
 .att-dist { margin: .25rem 0 .5rem; font-size: .95rem; }
