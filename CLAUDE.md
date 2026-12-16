@@ -1,0 +1,48 @@
+# Coach Tools (swim-coach)
+
+Coach Tools is Simon King's swimming-club app: attendance, swimmer feedback, session plans, season planning, results and statistics, Metrics & Measures testing, Club Awards, Squad Standing, membership administration and more. It runs as a responsive PWA that works on a phone and stretches to a desktop browser.
+
+The pilot club is Redhill and Reigate Swimming Club (RRSC, club code RERS). Simon is head coach there and the app's developer and administrator. Data protection roles for the pilot: RRSC is the controller, and Simon King (sole trader) is the processor. The app is free to RRSC.
+
+## Repository layout
+
+- `web/`: the live app. Vite, React 18, TypeScript, React Router, TanStack Query, supabase-js, Chart.js, jsPDF, vite-plugin-pwa.
+  - `src/lib/access.ts` mirrors the roles × sections permission matrix. Row-level security (RLS) in Supabase is the real control.
+  - `src/lib/database.types.ts` holds the generated schema types. Regenerate them after every migration.
+  - `RELEASE_NOTES.md`: add an entry for each user-facing change.
+- `apps/`: standalone static apps, each its own Netlify site sharing the same Supabase project (`club-awards`, `session-planner`, `swipe-register`). Each has its own `netlify.toml`, with the base directory set to its folder.
+- `supabase/migrations/`: every schema change, as timestamped SQL. `supabase/functions/`: edge functions (`ai-assist`, `analyse-session-plan`, `invite-user`, `review-vocabulary-term`). `supabase/templates/new_table_rls.sql` is the template for new tables. `supabase/seed/`: seed data.
+- `scripts/build-web.sh`: the Netlify build. It builds `web/` into `site/`.
+- `coach-tools-deploy/`: the retired single-file classic app. Don't build on it. Old `/classic/` and `/v2/` links redirect to the root.
+
+## Deploys
+
+- Netlify site `swimmers-gb` (https://swimmers-gb.netlify.app) deploys from `main` automatically.
+- Deploy previews and branch deploys point at the **staging** Supabase project. Production builds use the production keys in `web/src/lib/supabase.ts`.
+- A commit that only touches `apps/` doesn't redeploy Coach Tools (see the `ignore` rule in `netlify.toml`).
+- Local: `cd web && npm install && npm run dev`.
+
+## Supabase
+
+- Production: `swimmers-gb`, project ref `nxlgeykipnvswyeshrbl` (eu-west-2). The sign-in account is held under simonking78@hotmail.co.uk.
+- Staging: `swimmers-gb-staging`, project ref `zefgaemhqgczyqwamfjs`. Apply migrations to staging first, check, then apply to production.
+- **Tenancy guard:** every new public table must either have `club_id uuid not null references public.clubs` (see the template) or be registered first in `app_private.tenancy_scope` as `shared`, `child`, `platform` or `legacy`, with a reason. Otherwise the migration is blocked.
+- The development action list lives in the `app_dev_tasks` table and specs in `app_dev_specs`. These are the source of truth, and the /coach-app skill reads and updates them. Older specs referred to as `claude/specs/...` were project documents in Claude, not files in this repository.
+
+## Rules Simon has set
+
+- UK English. On screen, say "AI", never "Claude".
+- Keep buttons, dropdowns and date pickers tightly padded, never widely spaced or overlapping.
+- Never hard-delete records. "Delete" disables them (`is_active = false`, `disabled_at`).
+- Roles: superadmin, club admin, head coach, coach, helper, parent, swimmer. Helpers see only their own squads' swimmers. All coaches of a swimmer's squad may see that swimmer's medical and emergency information.
+- Records belong to the club where they were recorded: attendance, feedback, stopwatch times, squad membership and tests. A swimmer who moves club doesn't take them along. A club sees race results only for its own swimmers, including their past swims for other clubs. Cross-club figures appear only as grouped statistics.
+- Erasure requests anonymise: personal details are removed, and race times, test results, year of birth and development data move to the `anon_*` archive tables.
+- Deactivated swimmers vanish from every search except the admin deactivation tool, and their results stay, anonymised, in group statistics.
+- Attendance counts a session as attended, or the fraction attended for partial attendance. Session length comes from the squad timetable.
+- Stroke labels come from one lookup. Dropdowns use the long form (Freestyle, Backstroke, Breaststroke, Butterfly, Individual Medley, Dolphin). Compact spaces use Fr, Bk, Brs, Fly, IM, DLK.
+- Test-set comparisons show every squad tested and its average score as information. They never label squads "above" or "below".
+- Test-set scoring uses the swimmer's age at the end of the year.
+
+## Related
+
+- The coach CPD and RPL builder site is a separate repository and Netlify site, `coach-cpd`, sharing this Supabase project.
