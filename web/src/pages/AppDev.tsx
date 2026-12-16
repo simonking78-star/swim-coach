@@ -13,6 +13,7 @@ import { fmtDate } from "../lib/util";
 import { StatusMsg } from "../components/seasonParts";
 import { Modal } from "../components/Modal";
 import { usePlanSquads } from "./plans/PlanList";
+import { RoadmapBoard, SuggestionsInbox } from "../components/Roadmap";
 
 // App dev (superadmin only): the development action list scored against
 // milestones M0–M6, and "Test as a role" for the real superadmin.
@@ -81,6 +82,9 @@ export function AppDev() {
         <p className="hint">Gate score = exit-gate actions done ÷ gate actions (dropped excluded). A ring opens only at 100%.</p>
       </section>
 
+      {tasks.data && <RoadmapBoard tasks={all} onOpen={id => { setFs("*"); setFa(""); setGateOnly(false); setQ(id); setOpenId(id); setTimeout(() => document.getElementById("ad-list")?.scrollIntoView({ behavior: "smooth" }), 50); }} />}
+      {tasks.data && <SuggestionsInbox tasks={all} onAdded={refresh} />}
+
       <section className="card">
         <h2 className="card-title">Specs</h2>
         <p className="hint top">The project's own spec documents, pushed in for review here — not a live sync; updated whenever a spec changes.</p>
@@ -134,6 +138,7 @@ export function AppDev() {
         )}
       </section>
 
+      <div id="ad-list" />
       <StatusMsg msg={msg} />
       {tasks.isLoading && <p className="dim">Loading…</p>}
       {tasks.error && <p className="msg error">Could not load actions: {(tasks.error as Error).message}</p>}

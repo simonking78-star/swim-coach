@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { sb } from "../lib/supabase";
 import { useAuth } from "../auth/AuthProvider";
-import { ROLE_LABEL, roleSummary, sectionOpen } from "../lib/access";
+import { ROLE_LABEL, roleSummary, sectionLevel, sectionOpen } from "../lib/access";
 import { NAV_GROUPS, SECTIONS } from "../sections";
 import { usePendingWrites } from "../lib/offline";
 import { stopRoleTest } from "../lib/admin";
@@ -50,6 +52,13 @@ export function Layout() {
   const ungrouped = visible.filter(s => !NAV_GROUPS.some(g => g.keys.includes(s.key)));
   if (ungrouped.length) grouped.push({ label: "More", items: ungrouped });
   const testing = access?.testing;
+  // Developer level only (superadmin, App dev editor): the always-visible Suggestions button.
+  const isDev = sectionLevel(access, "appdev") === "E";
+  // Everyone else sees only two numbers about app development (queued and completed).
+  const progress = useQuery({
+    queryKey: ["app_dev_progress"], enabled: !!uid, staleTime: 10 * 60_000,
+    queryFn: async () => { const { data, error } = await sb.rpc("app_dev_progress"); if (error) throw error; return data?.[0] ?? null; },
+  });
   const toggleCollapsed = () => setCollapsed(c => { writeNavCollapsed(!c); return !c; });
   const navTitle = (label: string) => (collapsed ? label : undefined);
 
@@ -112,8 +121,12 @@ export function Layout() {
         <main className="content" data-width={pageWidth(location.pathname)}>
           <IdleGuard pending={pending} signOut={signOut} />
           <Outlet />
-          <footer className="app-foot">Coach Tools v{__APP_VERSION__} · built {__APP_BUILD__} · {__APP_COMMIT__}</footer>
+          <footer className="app-foot">
+            {progress.data && <span className="dev-progress">App development: <strong>{progress.data.queued}</strong> jobs queued · <strong>{progress.data.completed}</strong> completed</span>}
+            <span>Coach Tools v{__APP_VERSION__} · built {__APP_BUILD__} · {__APP_COMMIT__}</span>
+          </footer>
         </main>
+        {isDev && <button type="button" className="sugg-fab" onClick={() => setFbOpen(true)} aria-label="Suggestions"><span aria-hidden="true">💡</span><span className="sugg-fab-label">Suggestions</span></button>}
         <SendFeedback open={fbOpen} onClose={() => setFbOpen(false)} />
       </div>
     </div>

@@ -2,6 +2,12 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Suggestions box and roadmap
+- **Suggestions button** (developer level only): a 💡 Suggestions button sits on every page, on phone and desktop. Write a suggestion, say what kind it is, and optionally attach a document (PDF, Word, Excel, image or text, up to 10 MB). Documents are stored privately.
+- **Roadmap** (App dev, developer level only): the development list as three columns, To develop, In development and Completed, filterable by area. Tap a card to open it in the action list.
+- **Suggestions inbox** (App dev): every suggestion with its document, and buttons to add it to the roadmap or decline it. Whoever sent it is never shown to other coaches.
+- **Everyone else** sees only two numbers in the page footer: app development jobs queued and jobs completed. Other users can still send feedback from the menu.
+
 ## Unreleased — Print-friendly session plan PDF
 - Session plan and drill PDFs (Coach Tools and the standalone Session Planner) no longer print a solid navy band at the top. The title and details are now plain text with a 3px line underneath, to save ink.
 

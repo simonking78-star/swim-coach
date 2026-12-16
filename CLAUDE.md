@@ -40,6 +40,7 @@ The pilot club is Redhill and Reigate Swimming Club (RRSC, club code RERS). Simo
 - Deactivated swimmers vanish from every search except the admin deactivation tool, and their results stay, anonymised, in group statistics.
 - Attendance counts a session as attended, or the fraction attended for partial attendance. Session length comes from the squad timetable.
 - Stroke labels come from one lookup. Dropdowns use the long form (Freestyle, Backstroke, Breaststroke, Butterfly, Individual Medley, Dolphin). Compact spaces use Fr, Bk, Brs, Fly, IM, DLK.
+- The roadmap (App dev) and the Suggestions button and inbox are developer level only. Everyone else sees just two numbers in the footer: jobs queued and jobs completed (`app_dev_progress()`).
 - Test-set comparisons show every squad tested and its average score as information. They never label squads "above" or "below".
 - Test-set scoring uses the swimmer's age at the end of the year.
 
@@ -47,8 +48,9 @@ The pilot club is Redhill and Reigate Swimming Club (RRSC, club code RERS). Simo
 
 Simon wants Claude to own delivery: take a job through to live without asking, and only involve him when something genuinely needs him. Don't ask for approval of plans, layouts or routine changes. Make the sensible call, ship it, and keep a record.
 
-Three specialists live in `.claude/agents/`. Use them as follows:
+Four specialists live in `.claude/agents/`. Use them as follows:
 
+0. **Choose:** at the start of each session, run `backlog-planner`. It triages new suggestions (the Suggestions button feeds `app_feedback`) and picks the next jobs.
 1. **Plan:** for screen or layout work, run `design-reviewer` first and build from its list. Write the plan into the App dev spec (`app_dev_specs`), not to Simon.
 2. **Build:** work on a branch. Branch deploys and deploy previews point at staging. Apply migrations to staging first.
 3. **Check:** after any migration, edge function or change to who can see what, run `security-auditor`. Before merging, run `release-tester`. Fix what they find and run them again until they pass.

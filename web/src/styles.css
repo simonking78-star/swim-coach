@@ -1813,3 +1813,43 @@ table.data thead th.own { color: #9B1C17; }
 .ml-columns > section.card { margin-top: 0; }
 .ml-tech td { vertical-align: top; }
 @media print { .ml-actions, .ml-toolbar, .profile-tabs, .res-pdf { display: none; } .res-section { break-inside: avoid; } }
+
+/* ---- Suggestions button (developer level) and App dev roadmap, 16 Dec 2026 ---- */
+.sugg-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--navy); color: #fff; font: inherit; font-weight: 700;
+  box-shadow: 0 6px 18px rgba(11, 37, 69, .28); cursor: pointer; }
+.sugg-fab:hover { background: var(--navy-light); }
+.sugg-fab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 599px) { .sugg-fab { padding: 0 12px; } .sugg-fab-label { display: none; } .sugg-fab span[aria-hidden] { font-size: 1.2rem; } }
+.sugg-mine { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 10px; }
+.sugg-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.sugg-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.sugg-list .sugg-text { flex: 1 1 60%; white-space: pre-wrap; }
+.sugg-list .dim.small { flex-basis: 100%; }
+.sugg-actions { display: inline-flex; gap: 6px; }
+.chip.sugg-new { background: #fff4e0; color: var(--amber-text); }
+.chip.sugg-added, .chip.sugg-done { background: #e6f4ea; color: var(--green); }
+.chip.sugg-merged { background: #e3f4fb; color: var(--accent-text); }
+.roadmap-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.roadmap-head select { width: auto; min-width: 160px; }
+.seg { display: inline-flex; gap: 4px; }
+.seg .btn[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.roadmap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.rm-col { background: var(--grey-bg); border-radius: 10px; padding: 10px; min-width: 0; border-top: 4px solid var(--text-dim); }
+.rm-col.rm-doing { border-top-color: var(--accent); }
+.rm-col.rm-done { border-top-color: var(--green); }
+.rm-col h3 { margin: 0 0 8px; font-size: .95rem; display: flex; justify-content: space-between; align-items: center; }
+.rm-count { font-size: .8rem; font-weight: 700; background: #fff; border-radius: 999px; padding: 1px 8px; color: var(--text-dim); }
+.rm-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 560px; overflow-y: auto; }
+.rm-card { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font: inherit; color: inherit; cursor: pointer; }
+.rm-card:hover { border-color: var(--accent); }
+.rm-title { display: block; font-size: .88rem; font-weight: 600; line-height: 1.3; }
+.rm-meta { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; font-size: .75rem; }
+.chip.rm-must { background: #fde8e8; color: var(--red); }
+.chip.rm-blocked { background: #fff4e0; color: var(--amber-text); }
+@media (max-width: 799px) {
+  .roadmap { grid-template-columns: 1fr; }
+  .rm-col ul { max-height: 320px; }
+}
+.app-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; }
+.dev-progress strong { color: var(--text); }

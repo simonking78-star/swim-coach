@@ -359,27 +359,48 @@ export type Database = {
       }
       app_feedback: {
         Row: {
+          attachment_name: string | null
+          attachment_path: string | null
           club_id: string | null
           created_at: string
           id: string
+          kind: string
           message: string
           page: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          status: string
+          task_id: string | null
           user_id: string | null
         }
         Insert: {
+          attachment_name?: string | null
+          attachment_path?: string | null
           club_id?: string | null
           created_at?: string
           id?: string
+          kind?: string
           message: string
           page?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          status?: string
+          task_id?: string | null
           user_id?: string | null
         }
         Update: {
+          attachment_name?: string | null
+          attachment_path?: string | null
           club_id?: string | null
           created_at?: string
           id?: string
+          kind?: string
           message?: string
           page?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          status?: string
+          task_id?: string | null
           user_id?: string | null
         }
         Relationships: [
@@ -5425,6 +5446,10 @@ export type Database = {
       }
     }
     Functions: {
+      app_dev_progress: {
+        Args: never
+        Returns: { queued: number; completed: number }[]
+      }
       apply_retention: {
         Args: { p_club: string; p_dry_run?: boolean }
         Returns: Json
