@@ -92,7 +92,7 @@ export default function Compare() {
   return (
     <>
       <StatsBack />
-      <div className="page-head"><h1><span aria-hidden="true">⚖️</span> Swimmer Comparison</h1><p className="dim">A swimmer against another swimmer, their birth-year average or a squad average</p></div>
+      <div className="page-head"><h1><span aria-hidden="true">⚖️</span> Swimmer comparison</h1><p className="dim">A swimmer against another swimmer, their birth-year average or a squad average</p></div>
 
       <section className="card">
         <h2 className="card-title">Filters</h2>

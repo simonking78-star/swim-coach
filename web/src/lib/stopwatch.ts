@@ -80,7 +80,7 @@ export const truncMs = (ms: number) => Math.floor(ms / 10) * 10;
 export const STROKES: { value: string; label: string }[] = [
   { value: "Freestyle", label: "Freestyle" }, { value: "Backstroke", label: "Backstroke" },
   { value: "Breaststroke", label: "Breaststroke" }, { value: "Butterfly", label: "Butterfly" },
-  { value: "Individual Medley", label: "IM" }, { value: "Kick", label: "Kick" },
+  { value: "Individual Medley", label: "Individual Medley" }, { value: "Kick", label: "Kick" },
   { value: "Drill", label: "Drill" }, { value: "Pull", label: "Pull" }
 ];
 export const DISTANCES = [15, 25, 50, 75, 100, 150, 200, 400, 800, 1500];

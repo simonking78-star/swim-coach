@@ -71,7 +71,7 @@ export default function SquadReview() {
   return (
     <>
       <StatsBack />
-      <div className="page-head"><h1><span aria-hidden="true">📅</span> Monthly Squad Review</h1><p className="dim">Attendance, race times, skills and feedback by squad, month on month</p></div>
+      <div className="page-head"><h1><span aria-hidden="true">📅</span> Monthly squad review</h1><p className="dim">Attendance, race times, skills and feedback by squad, month on month</p></div>
 
       <section className="card">
         <ClubPicker />
@@ -251,7 +251,7 @@ function PrintSheet({ club, rows, trend, month }: { club: string; rows: ReviewRo
   const title = trend ? `${rows[0].squad_name} — month on month` : `All squads — ${month ? monthLabel(month) : ""}`;
   return (
     <div className="print-sheet" aria-hidden="true">
-      <h2>{club} · Monthly Squad Review</h2>
+      <h2>{club} · Monthly squad review</h2>
       <p>{title} · printed {fmtDate(todayLocal().date)}</p>
       <p>{trend ? "Across these months" : "This month"}: attendance {mk ? ((100 * pr) / mk).toFixed(1) + "%" : "–"} ({pr.toFixed(1)} sessions attended of {mk}), {hrs.toFixed(1)} hours trained; {sum("pbs")} PBs from {sum("swims")} race swims.</p>
       <table>

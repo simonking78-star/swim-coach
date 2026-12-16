@@ -94,9 +94,9 @@ function SeasonPhone() {
           <h1><span aria-hidden="true">🗓️</span> Season planner</h1>
           {season ? <p className="dim"><strong>{season.title}</strong> · {fmtDate(season.start_date)} – {fmtDate(season.finish_date)}</p>
             : shownSeasons.length > 1 ? <p className="dim">{shownSeasons.length} season plans</p>
-            : ctx.data && <p className="dim">No season set up yet{canEdit(level) ? " — tap PLAN to create one" : ""}.</p>}
+            : ctx.data && <p className="dim">No season set up yet{canEdit(level) ? " — tap “Plan season” to create one" : ""}.</p>}
         </div>
-        {canEdit(level) && <Link className="btn primary" to={season ? `/season/plan?season=${season.id}` : "/season/plan"}>PLAN</Link>}
+        {canEdit(level) && <Link className="btn primary" to={season ? `/season/plan?season=${season.id}` : "/season/plan"}>Plan season</Link>}
       </div>
       {LEVEL_NOTE[level] && <p className="notice">{LEVEL_NOTE[level]}</p>}
       <ClubPicker />
@@ -131,8 +131,8 @@ function SeasonPhone() {
             {isOpen && (
               <div id={"sn-" + sq.id} className="more-body">
                 <h3 className="sec-title">This week's training</h3>
-                {!sqSeason ? <p className="dim">This squad isn't on a season plan yet{canEdit(level) ? " — use PLAN and tick it under “Squads on this plan”" : ""}.</p>
-                  : !micro ? <p className="dim">No training week planned for this squad yet — use PLAN → Add macro.</p>
+                {!sqSeason ? <p className="dim">This squad isn't on a season plan yet{canEdit(level) ? " — use “Plan season” and tick it under “Squads on this plan”" : ""}.</p>
+                  : !micro ? <p className="dim">No training week planned for this squad yet — use “Plan season” → Add macro.</p>
                   : (
                     <>
                       <p className="micro-line">{micro.macroTitle} · Week {micro.week_no} · w/c {fmtDdMm(micro.week_commencing!)}</p>

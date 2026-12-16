@@ -69,7 +69,7 @@ export function SeasonDesktop() {
     <>
       <div className="page-head row">
         <div>
-          <h1><span aria-hidden="true">🗓️</span> Season plan</h1>
+          <h1><span aria-hidden="true">🗓️</span> Season planner</h1>
           {season ? <p className="dim"><strong>{season.title}</strong> · {fmtDate(season.start_date)} – {fmtDate(season.finish_date)}</p>
             : seasons.data && <p className="dim">No season set up yet{editable ? " — use Season & breaks to create one" : ""}.</p>}
         </div>
