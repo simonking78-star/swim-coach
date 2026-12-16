@@ -3,7 +3,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { LEVEL_NOTE, isHeadCoachUp, sectionLevel } from "../../lib/access";
 import { useClub } from "../../club/ClubProvider";
 
-// Statistics landing: the tools. Club Awards progression ranks swimmers, so not for parents/swimmers. Monthly Squad Review is squad totals,
+// Statistics landing: the tools. Club Awards progression ranks swimmers, so not for parents/swimmers. Monthly squad review is squad totals,
 // so it needs Statistics and Feedback read for squads (not parents/swimmers).
 
 export function StatsBack() {
@@ -19,15 +19,15 @@ export function StatsHub() {
   const awardsRank = !(st === "N" || st === "CR" || aw === "N");
   if (st === "N") return <><div className="page-head"><h1>Statistics</h1></div><p className="notice warn">Your role doesn't have access to statistics.</p></>;
   const tiles = [
-    { to: "regression", icon: "📈", title: "Regression Analysis", sub: "Swimmer & event trend vs county qualifying times" },
+    { to: "regression", icon: "📈", title: "Regression analysis", sub: "Swimmer & event trend vs county qualifying times" },
     ...(st !== "CR" ? [{ to: "test-window", icon: "📊", title: "Monthly testing window", sub: "Test set results for a month: each swimmer against the at-age benchmark, squad and age-group averages" }] : []),
     { to: "measures", icon: "📏", title: "Metrics & Measures", sub: "Each swimmer against their own baseline, change against test noise" },
     { to: "tests", icon: "🗄️", title: "Legacy test sets", sub: "Test & Assess archive from before Metrics & Measures" },
-    { to: "compare", icon: "⚖️", title: "Swimmer Comparison", sub: "A swimmer vs another swimmer, their birth-year average or a squad average" },
+    { to: "compare", icon: "⚖️", title: "Swimmer comparison", sub: "A swimmer vs another swimmer, their birth-year average or a squad average" },
     ...(awardsRank ? [{ to: "awards", icon: "🎖️", title: "Club Awards progression", sub: "Every swimmer ranked on Club Awards 1–6, and progress in six skill segments, by squad" }] : []),
     // Squad Standing ranks named swimmers against squad criteria: head coach and above (claude/specs/squad-standing.md).
     ...(isHeadCoachUp(access, clubId) ? [{ to: "standing", icon: "🏅", title: "Squad Standing", sub: "Bronze to Platinum: points, club rank and squad criteria for every swimmer" }] : []),
-    ...(squadReview ? [{ to: "squad-review", icon: "📅", title: "Monthly Squad Review", sub: "Attendance, race times, skills & feedback by squad, month on month" }] : [])
+    ...(squadReview ? [{ to: "squad-review", icon: "📅", title: "Monthly squad review", sub: "Attendance, race times, skills & feedback by squad, month on month" }] : [])
   ];
   return (
     <>

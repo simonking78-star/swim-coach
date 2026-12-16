@@ -53,7 +53,7 @@ export default function Regression() {
   return (
     <>
       <StatsBack />
-      <div className="page-head"><h1><span aria-hidden="true">📈</span> Regression Analysis</h1><p className="dim">A swimmer's trend in one event against Sussex county qualifying times</p></div>
+      <div className="page-head"><h1><span aria-hidden="true">📈</span> Regression analysis</h1><p className="dim">A swimmer's trend in one event against Sussex county qualifying times</p></div>
 
       <section className="card">
         <h2 className="card-title">Swimmer &amp; event</h2>

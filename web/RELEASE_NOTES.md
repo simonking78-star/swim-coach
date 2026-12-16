@@ -2,6 +2,15 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Interface tidy-up
+- **Choice buttons are full width again.** Pool length, marking method, feedback mode and similar button groups had shrunk to narrow buttons; they are back to equal widths across the card.
+- **Easier to see and tap on a phone.** Text boxes and dropdowns have a darker outline, the keyboard focus ring is stronger, and controls on touch screens are 44px tall (small chips 38px). Padding is unchanged.
+- **Expandable sections show an arrow** (▸ closed, ▾ open), so it is clear they can be tapped.
+- **Page titles no longer get squeezed** by the club name or buttons on a phone; these drop to their own line. "Sign out" stays on one line.
+- **Clearer badges and banners.** The "saves queued" badge, the role-test banner and other amber or light-blue badges now have readable text.
+- **Home panels line up** on desktop, and bottom save bars clear the iPhone home bar.
+- **Wording.** "PLAN" is now "Plan season"; the Season planner title matches the menu; Statistics titles use sentence case; stroke dropdowns in Stopwatch and the micro-cycle week use the long names (Individual Medley, Freestyle and so on).
+
 ## Unreleased — Suggestions box and roadmap
 - **Suggestions button** (developer level only): a 💡 Suggestions button sits on every page, on phone and desktop. Write a suggestion, say what kind it is, and optionally attach a document (PDF, Word, Excel, image or text, up to 10 MB). Documents are stored privately.
 - **Roadmap** (App dev, developer level only): the development list as three columns, To develop, In development and Completed, filterable by area. Tap a card to open it in the action list.

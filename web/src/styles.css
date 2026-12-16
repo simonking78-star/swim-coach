@@ -13,6 +13,7 @@
   --border: #dde3ea;
   --text: #1a2332;
   --text-dim: #5b6b7f;
+  --field-border: #8a96a3;  /* inputs: about 3:1 on white so fields show up poolside */
   --radius: 14px;
   --shadow: 0 4px 18px rgba(11, 37, 69, .08);
   --sidenav-w: 240px;
@@ -57,7 +58,7 @@ label { display: block; font-size: .85rem; font-weight: 600; margin: 10px 0 0; }
 input, select {
   font: inherit; font-size: 16px; /* stops iOS zooming on focus */
   width: 100%; max-width: 100%; min-width: 0; margin-top: 4px; padding: 6px 10px; min-height: var(--ctl-h);
-  border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--text);
+  border: 1px solid var(--field-border); border-radius: 10px; background: #fff; color: var(--text);
 }
 /* Date and time boxes: iOS gives these a fixed native width that pushed them out of
    their column and over the next box. Let them shrink like any other input. */
@@ -67,7 +68,8 @@ input[type=date], input[type=time], input[type=month], input[type=week], input[t
 input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 input::-webkit-datetime-edit { padding: 0; }
 select { padding-right: 28px; text-overflow: ellipsis; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.topbar :focus-visible, .access-bar :focus-visible, .plan-total-bar :focus-visible, .attach-bar :focus-visible { outline-color: #fff; }
 
 /* ---------- Cards, notices ---------- */
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
@@ -77,7 +79,7 @@ select { padding-right: 28px; text-overflow: ellipsis; }
 .msg { font-size: .88rem; margin: 12px 0 0; color: var(--green); }
 .msg.error { color: var(--red); }
 .chip { font-size: .7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--grey-bg); color: var(--text-dim); white-space: nowrap; }
-.badge { font-size: .65rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: #fff; vertical-align: middle; margin-left: 6px; }
+.badge { font-size: .65rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--accent-text); color: #fff; vertical-align: middle; margin-left: 6px; }
 
 /* ---------- Sign in ---------- */
 .auth-wrap { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;
@@ -104,7 +106,10 @@ select { padding-right: 28px; text-overflow: ellipsis; }
   padding: 6px 16px; font-size: .78rem; background: var(--navy-light); color: #dbe6f2;
 }
 .access-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.access-bar.testing { background: var(--amber); color: #fff; }
+.access-bar .link-btn { flex: 0 0 auto; white-space: nowrap; }
+/* Role-test banner: dark text on amber (white on amber was about 2.6:1) */
+.access-bar.testing { background: #f6c453; color: #3d2600; }
+.access-bar.testing .link-btn.light { color: #3d2600; }
 
 .frame { position: relative; }
 .content { padding: 20px 16px 60px; max-width: 1100px; }
@@ -166,7 +171,8 @@ select { padding-right: 28px; text-overflow: ellipsis; }
 
 /* ---------- Phase 1: home panels ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.page-head.row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.page-head.row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.page-head.row > div:first-child { flex: 1 1 200px; min-width: 0; }
 .btn.small { min-height: 32px; padding: 4px 10px; font-size: .86rem; }
 .section-title { font-size: 1rem; margin: 24px 0 10px; color: var(--text-dim); }
 h2 { font-size: 1.05rem; margin: 0; }
@@ -230,7 +236,7 @@ label.inline select { width: auto; flex: 1 1 auto; max-width: 280px; margin: 0; 
 .club-picker-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Offline queue badge ---------- */
-.access-bar .queued-badge { flex: 0 0 auto; background: var(--amber); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .78rem; font-weight: 700; }
+.access-bar .queued-badge { flex: 0 0 auto; background: #f6c453; color: #3d2600; border-radius: 999px; padding: 2px 10px; font-size: .78rem; font-weight: 700; }
 
 /* ---------- Shared form bits ---------- */
 .hint { font-size: .85rem; color: var(--text-dim); margin: 10px 0 0; }
@@ -319,11 +325,13 @@ label.inline select { width: auto; flex: 1 1 auto; max-width: 280px; margin: 0; 
 .step-tab:disabled { opacity: .45; cursor: default; }
 .step-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--grey-bg); color: var(--navy); font-size: .75rem; }
 .step-tab.on .step-num { background: rgba(255,255,255,.2); color: #fff; }
-.step-badge { font-size: .7rem; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: #fff; }
+.step-badge { font-size: .7rem; padding: 1px 7px; border-radius: 999px; background: var(--accent-text); color: #fff; }
 .card + .card, .card + section.card { margin-top: 14px; }
+/* Cards laid out by a grid take their spacing from the grid's gap, not the stacking margin */
+:where(.panel-grid, .tile-grid, .tpl-list, .test-cards, .ss-cols, .sp-grid) > .card + .card { margin-top: 0; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
 .hint.top { margin: 0 0 10px; }
-textarea { font: inherit; font-size: 16px; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); resize: vertical; }
+textarea { font: inherit; font-size: 16px; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--field-border); border-radius: 10px; background: #fff; color: var(--text); resize: vertical; }
 .selected-pill { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #e8f4fb; border: 1px solid #b9dff2; }
 .card > .selected-pill:first-child { margin-top: 0; }
 .search-box { position: relative; }
@@ -438,6 +446,8 @@ textarea { font: inherit; font-size: 16px; width: 100%; margin-top: 4px; padding
 
 /* ---------- Swimmers ---------- */
 .card-head.top { margin-top: 0; }
+.dt > .card-head { flex-wrap: wrap; }
+@media (max-width: 480px) { .dt > .card-head > .card-title { flex: 1 1 100%; } }
 .col-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 10px; border-radius: 999px; border: 1.5px solid var(--border); font-size: .82rem; font-weight: 600; cursor: pointer; background: #fff; }
 .col-chip input { width: 16px; height: 16px; min-height: 0; margin: 0; }
 .col-chip.on { border-color: var(--navy); background: #e8f4fb; }
@@ -483,7 +493,7 @@ table.roster th[scope=row] a { text-decoration: none; color: var(--navy); }
 .archive-item + .archive-item { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 
 /* ---------- Statistics ---------- */
-.small { font-size: .85rem; }
+.small { font-size: .8rem; }
 p.small { margin: 2px 0 8px; }
 .chart-wrap.tall { height: 300px; }
 @media (min-width: 900px) { .chart-wrap.tall { height: 380px; } }
@@ -602,7 +612,7 @@ label.skill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px
 .setline-ac li.on, .setline-ac li:hover { background: var(--grey-bg); }
 .setline-ac li .dim { font-size: .78rem; }
 details > summary { font-weight: 700; color: var(--text-dim); cursor: pointer; min-height: 32px; }
-.plan-total-bar { position: sticky; bottom: 0; z-index: 5; margin: 14px -4px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--navy); color: #fff; border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); }
+.plan-total-bar { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 5; margin: 14px -4px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--navy); color: #fff; border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); }
 .ptb-label { display: block; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .ptb-sub { display: block; font-size: .78rem; color: #b9cbe0; margin-top: 2px; }
 .ptb-num { font-size: 1.4rem; font-weight: 800; white-space: nowrap; }
@@ -662,7 +672,7 @@ dialog.modal::backdrop { background: rgba(11, 37, 69, .45); }
 .drill-name { font-weight: 800; color: var(--navy); }
 .drill-purpose { font-size: .85rem; color: var(--text); }
 .drill-aka { font-size: .78rem; color: var(--text-dim); }
-.attach-bar { position: sticky; bottom: 0; z-index: 5; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--navy); color: #fff; border-radius: 12px; padding: 10px 14px; box-shadow: var(--shadow); }
+.attach-bar { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 5; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--navy); color: #fff; border-radius: 12px; padding: 10px 14px; box-shadow: var(--shadow); }
 .di-list { margin: 0; }
 .di-list > div { padding: 6px 0; border-bottom: 1px solid var(--border); }
 .di-list dt { font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--text-dim); }
@@ -678,7 +688,6 @@ dialog.modal::backdrop { background: rgba(11, 37, 69, .45); }
 .confirm-box p { margin: 0 0 10px; }
 
 /* ---------- Timetables, Season planner, Competitions ---------- */
-.small { font-size: .85rem; }
 .block { display: block; }
 .gap-bottom { margin-bottom: 14px; }
 .seg.tabs { margin: 12px 0 14px; }
@@ -773,7 +782,7 @@ details.mi-outs > summary { font-size: .85rem; }
 .break-chip small { font-weight: 500; font-size: .66rem; }
 .break-chip.on { background: #9a5b00; border-color: #9a5b00; color: #fff; }
 .break-chip:disabled { cursor: default; }
-.save-bar { position: sticky; bottom: 0; z-index: 5; margin-top: 14px; background: var(--grey-bg); padding: 8px 0; }
+.save-bar { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 5; margin-top: 14px; background: var(--grey-bg); padding: 8px 0; }
 .save-bar .btn.wide { margin-top: 0; }
 .cp-list { list-style: none; margin: 14px 0 0; padding: 0; }
 .cp-item { margin-top: 10px; padding: 14px 16px; }
@@ -858,7 +867,6 @@ label.inline input[type=checkbox] { width: auto; min-height: 0; margin: 0; }
 button.nav-item { width: 100%; border: 0; background: none; font: inherit; font-weight: 600; font-size: .95rem; text-align: left; cursor: pointer; }
 
 /* ---------- Test & Assess ---------- */
-textarea { font: inherit; font-size: 16px; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); resize: vertical; }
 .live-chip { background: #e3f4ea; color: var(--green); }
 .tpl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .tpl-card { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
@@ -937,6 +945,9 @@ textarea { font: inherit; font-size: 16px; width: 100%; margin-top: 4px; padding
 .app-foot { margin: 2rem 0 1rem; text-align: center; font-size: .75rem; color: var(--text-dim); }
 .help-steps { margin: .5rem 0 .5rem 1.25rem; padding: 0; display: grid; gap: .4rem; }
 details summary { cursor: pointer; min-height: 2.5rem; display: flex; align-items: center; }
+/* The flex summary loses the browser's arrow, so draw one (sections that draw their own are left out) */
+details:where(:not(.res-section, .ss-card, .ml-aside-block, .ap-ladder *)) > summary::before { content: "▸"; margin-right: 6px; flex: none; color: var(--text-dim); }
+details[open]:where(:not(.res-section, .ss-card, .ml-aside-block, .ap-ladder *)) > summary::before { content: "▾"; }
 
 /* Attendance register: distance, lane, note */
 .att-dist { margin: .25rem 0 .5rem; font-size: .95rem; }
@@ -1027,7 +1038,7 @@ input.invalid { border-color: var(--red); outline-color: var(--red); }
    ========================================================================== */
 .topbar-desk { display: none; }
 .desk-only { display: none; }
-.topbar .queued-badge { flex: 0 0 auto; background: var(--amber); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.topbar .queued-badge { flex: 0 0 auto; background: #f6c453; color: #3d2600; border-radius: 999px; padding: 2px 10px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
 label.check-line { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; cursor: pointer; }
 label.check-line input { width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--navy); }
 .idle-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px;
@@ -1177,7 +1188,7 @@ dialog.modal.wide { width: min(1040px, calc(100vw - 16px)); }
 .dt-move .icon-btn { width: 30px; height: 30px; font-size: .85rem; }
 .dt-filters { display: grid; gap: 0 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: end; margin: 6px 0 10px; }
 .dt-filter label { margin-top: 8px; }
-.dt-sort { background: none; border: 0; padding: 0; font: inherit; font-weight: inherit; color: inherit; cursor: pointer; text-align: left; white-space: nowrap; }
+.dt-sort { min-height: 32px; display: inline-flex; align-items: center; background: none; border: 0; padding: 0; font: inherit; font-weight: inherit; color: inherit; cursor: pointer; text-align: left; white-space: nowrap; }
 .dt-table td, .dt-table th { vertical-align: middle; }
 .stat-row.four { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 0; }
 @media (min-width: 720px) { .stat-row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -1226,7 +1237,7 @@ dialog.modal.wide { width: min(1040px, calc(100vw - 16px)); }
 .sb-days { min-height: 30px; }
 .sb-day { font-size: .66rem; text-align: center; color: var(--text-dim); line-height: 1.15; padding: 2px 0; border-left: 1px solid #edf0f4; }
 .sb-day.we { background: #eceff4; }
-.sb-day.today { color: #fff; background: var(--accent); border-radius: 4px; }
+.sb-day.today { color: #fff; background: var(--accent-text); border-radius: 4px; }
 .sb-band { border-bottom: 2px solid var(--border); }
 .sb-name { grid-template-rows: 16px 12px; min-height: 30px; background: #fff; }
 .sb-name.mine .sb-label { box-shadow: inset 3px 0 0 var(--accent); }
@@ -1360,7 +1371,7 @@ dialog.modal.wide { width: min(1040px, calc(100vw - 16px)); }
 .sw-flags li.done { background: #eef7ef; border-color: #cfe6d1; }
 .sw-flags li p { margin: 0; }
 .sw-flags li input { margin-top: 6px; }
-.badge.warn { background: var(--amber); }
+.badge.warn { background: #f6c453; color: #3d2600; }
 .sw-sets { margin-top: 10px; }
 .sw-sets summary { cursor: pointer; font-weight: 700; }
 .sw-table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 6px; }
@@ -1460,7 +1471,6 @@ fieldset.cf-squads legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
 .aw-sum-row:first-of-type { border-top: 0; }
 .aw-sum-main { flex: 1; min-width: 0; }
 .aw-sum-top { display: flex; justify-content: space-between; gap: 8px; }
-.small { font-size: .8rem; }
 .aw-paths { margin: 14px 0; }
 .aw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .aw-tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 14px 8px; background: #fff;
@@ -1487,10 +1497,10 @@ fieldset.cf-squads legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
 .aw-step { min-height: 36px; padding: 2px; border-radius: 8px; border: 2px solid var(--border); background: #fff; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; color: var(--text); }
 .aw-step.on { color: #fff; }
 .aw-step.on.red { background: var(--red); border-color: var(--red); }
-.aw-step.on.amber { background: var(--amber); border-color: var(--amber); }
+.aw-step.on.amber { background: var(--amber); border-color: var(--amber); color: #2b1a00; }
 .aw-step.on.green { background: #43a047; border-color: #43a047; }
 .aw-step.on.done { background: var(--green); border-color: var(--green); }
-.aw-savebar { position: sticky; bottom: 0; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 10px 0; background: var(--grey-bg); z-index: 5; }
+.aw-savebar { position: sticky; bottom: env(safe-area-inset-bottom, 0px); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 10px 0; background: var(--grey-bg); z-index: 5; }
 .aw-savebar .msg { flex-basis: 100%; margin: 0; }
 .aw-award-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; }
 .aw-award-tab { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border: 2px solid; border-radius: 10px; background: #fff; font: inherit; font-weight: 800; cursor: pointer; color: var(--text); }
@@ -1832,7 +1842,7 @@ table.data thead th.own { color: #9B1C17; }
 .chip.sugg-merged { background: #e3f4fb; color: var(--accent-text); }
 .roadmap-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .roadmap-head select { width: auto; min-width: 160px; }
-.seg { display: inline-flex; gap: 4px; }
+.roadmap-head .seg { display: inline-flex; gap: 4px; }
 .seg .btn[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
 .roadmap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .rm-col { background: var(--grey-bg); border-radius: 10px; padding: 10px; min-width: 0; border-top: 4px solid var(--text-dim); }
@@ -1853,3 +1863,10 @@ table.data thead th.own { color: #9B1C17; }
 }
 .app-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; }
 .dev-progress strong { color: var(--text); }
+
+/* Touch screens: 44px controls and roomier small targets (height only; padding stays tight) */
+@media (pointer: coarse) {
+  :root { --ctl-h: 44px; }
+  .btn.small, .filter-chip, .sw-chip, .chip-btn { min-height: 38px; }
+  .access-bar .link-btn { min-height: 32px; display: inline-flex; align-items: center; }
+}

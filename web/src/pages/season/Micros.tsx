@@ -7,7 +7,7 @@ import { canEdit, sectionLevel } from "../../lib/access";
 import { QES } from "../../lib/feedback";
 import { fmtWhen, TECH_FOCUS } from "../../lib/plans";
 import {
-  DAYS_SHORT, dayStroke, daySummary, fmtRange, inSeasonBreak, loadMicroWeeks, loadSquadDrillWeeks, MI_STROKES, saveMicros, seedWeek,
+  DAYS_SHORT, dayStroke, daySummary, fmtRange, inSeasonBreak, loadMicroWeeks, loadSquadDrillWeeks, MI_STROKES, MI_STROKE_LABEL, saveMicros, seedWeek,
   type MiData, type MiWeek
 } from "../../lib/season";
 import { fmtDdMm, isoAdd, todayLocal } from "../../lib/util";
@@ -107,7 +107,7 @@ export function Micros() {
                       <select id={`${pre}-d${k}`} value={cur} disabled={!n} aria-label={`${dn} stroke focus`}
                         onChange={e => setWeek(w.no, x => ({ ...x, sessions: x.sessions.map(s => (s.session_date === date ? { ...s, stroke_focus: e.target.value } : s)) }))}>
                         <option value="">—</option>
-                        {MI_STROKES.map(s => <option key={s} value={s}>{s}</option>)}
+                        {MI_STROKES.map(s => <option key={s} value={s}>{MI_STROKE_LABEL[s] ?? s}</option>)}
                         {cur === "*" && <option value="*" disabled>Mixed</option>}
                         {cur && cur !== "*" && !MI_STROKES.includes(cur) && <option value={cur}>{cur}</option>}
                       </select>
