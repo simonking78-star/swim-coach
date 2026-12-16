@@ -65,6 +65,10 @@ Stop and ask Simon **only** when:
 
 Then ask one short question with your recommendation. Otherwise, carry on. When a batch of work ships, send Simon a short summary of what went live, nothing more.
 
+## Reviewing the app
+
+`docs/review/` is the review pack: a map of every section (files, tables, RPCs, access, rules), the review checklist, known issues and the standalone apps. Run `/review-app <section | all | standalone | known-issues>`, which uses the `section-reviewer` agent. Keep the section map up to date when you add a section, route, table or RPC.
+
 ## Related
 
 - The coach CPD and RPL builder site is a separate repository and Netlify site, `coach-cpd`, sharing this Supabase project.
