@@ -104,7 +104,10 @@ select { padding-right: 28px; text-overflow: ellipsis; }
   padding: 6px 16px; font-size: .78rem; background: var(--navy-light); color: #dbe6f2;
 }
 .access-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.access-bar.testing { background: var(--amber); color: #fff; }
+.access-bar .link-btn { flex: 0 0 auto; white-space: nowrap; }
+/* Role-test banner: dark text on amber (white on amber was about 2.6:1) */
+.access-bar.testing { background: #f6c453; color: #3d2600; }
+.access-bar.testing .link-btn.light { color: #3d2600; }
 
 .frame { position: relative; }
 .content { padding: 20px 16px 60px; max-width: 1100px; }
