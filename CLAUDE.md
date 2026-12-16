@@ -45,12 +45,23 @@ The pilot club is Redhill and Reigate Swimming Club (RRSC, club code RERS). Simo
 
 ## How changes are made
 
+Simon wants Claude to own delivery: take a job through to live without asking, and only involve him when something genuinely needs him. Don't ask for approval of plans, layouts or routine changes. Make the sensible call, ship it, and keep a record.
+
 Three specialists live in `.claude/agents/`. Use them as follows:
 
-1. **Plan:** for anything bigger than a small fix, write a short plan and show it to Simon before building. For screen or layout work, run `design-reviewer` first and build from its list.
-2. **Build:** work on a branch, not `main`. Branch deploys and deploy previews point at staging.
-3. **Check:** after any migration, edge function or change to who can see what, run `security-auditor`. Before merging, run `release-tester`. Fix what they find, then run them again.
-4. **Ship:** merge to `main` only when Simon approves. Apply the migration to staging first, then production. Add a line to `web/RELEASE_NOTES.md`, and update the App dev list (`app_dev_tasks`).
+1. **Plan:** for screen or layout work, run `design-reviewer` first and build from its list. Write the plan into the App dev spec (`app_dev_specs`), not to Simon.
+2. **Build:** work on a branch. Branch deploys and deploy previews point at staging. Apply migrations to staging first.
+3. **Check:** after any migration, edge function or change to who can see what, run `security-auditor`. Before merging, run `release-tester`. Fix what they find and run them again until they pass.
+4. **Ship:** when both pass, apply the migration to production, merge to `main` (which deploys), add a line to `web/RELEASE_NOTES.md`, and mark the item done in `app_dev_tasks` with a one-line note of what changed.
+
+Stop and ask Simon **only** when:
+- a check still fails and you can't fix it;
+- a change would delete or overwrite real club data, drop a column or table holding data, or can't be undone;
+- a change would widen who can see swimmer, child, medical or membership data, or share data between clubs;
+- it involves money (prices, Stripe, payments), legal or data-protection wording (privacy notices, terms, consent), or messages sent to real parents, coaches or clubs;
+- it's a product decision only Simon can make (what to charge, what a club may see, whether to drop a feature).
+
+Then ask one short question with your recommendation. Otherwise, carry on. When a batch of work ships, send Simon a short summary of what went live, nothing more.
 
 ## Related
 
