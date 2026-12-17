@@ -91,7 +91,7 @@ function WeekPlan({ data, club, canPlan }: { data: TimetablesData; club: string;
   const wide = desk && !cardsOnDesk;
   const writable = useWritablePlanSquads(canPlan ? club : null);
   // "+ Write" only for squads this person may write plans for (coaches: their own squads).
-  const mayWrite = (squadId: string) => canPlan && (!writable.data || writable.data.has(squadId));
+  const mayWrite = (squadId: string) => canPlan && !!writable.data?.has(squadId);
   const order = useQuery({ queryKey: ["club_squads_order", club], staleTime: 10 * 60 * 1000,
     queryFn: () => loadClubSquads<{ id: string; name: string }>(clubIdOf(club), "id, name") });
   const [only, setOnly] = useState("");
