@@ -2,6 +2,12 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Timetables week grid on desktop (A-125)
+- **Week plan as a grid on a computer.** At 1024px and wider, Timetables → Week plan shows every squad down the side and Monday to Sunday across, in the club's squad order. Each session shows its time and either "Written" (opens the plan) or "No plan" with "+ Write", which opens the session writer for that squad and date. Hover a session for its location and coaches; "Show details" switches back to the full cards with "Edit this date". Phones are unchanged.
+- **"+ Write" only for squads you can write plans for**, on phones and computers. Coaches see it for their own squads.
+- **Cancelled sessions no longer count as missing a plan**, and no longer offer "+ Write".
+- **The week you're looking at is kept** when you go to a plan and come back.
+
 ## Unreleased — Feedback coverage on Home (A-163)
 - **New Home panel: Feedback coverage.** For each squad you can see, how many swimmers have had feedback in the last 30 days, as a count and a percentage. Tap "x without" to list the swimmers who haven't, longest first, with the date of their last feedback (or "Never"); each name opens the swimmer. Coaches see only their own squads. It shows squads, never individual coaches. Hide or move it in Customise.
 
