@@ -7,7 +7,7 @@ import { useAuth } from "../auth/AuthProvider";
 // ---------------------------------------------------------------------------
 // What can appear on the home screen
 // ---------------------------------------------------------------------------
-export type PanelId = "system" | "squads" | "squadFeedback";
+export type PanelId = "system" | "squads" | "squadFeedback" | "feedbackCoverage";
 
 export interface PanelDef {
   id: PanelId;
@@ -42,6 +42,13 @@ export const PANELS: PanelDef[] = [
     id: "squadFeedback",
     label: "Squad feedback",
     description: "Latest feedback for a squad from the head coach and other coaches",
+    scope: "club",
+    available: a => levelIn(a, "feedback", "E", "SE", "R")
+  },
+  {
+    id: "feedbackCoverage",
+    label: "Feedback coverage",
+    description: "Swimmers in your squads with no feedback in the last 30 days",
     scope: "club",
     available: a => levelIn(a, "feedback", "E", "SE", "R")
   }

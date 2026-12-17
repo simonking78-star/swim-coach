@@ -8,6 +8,9 @@ The version shown in the app footer comes from `package.json`. Bump it when a re
 - **Cancelled sessions no longer count as missing a plan**, and no longer offer "+ Write".
 - **The week you're looking at is kept** when you go to a plan and come back.
 
+## Unreleased — Feedback coverage on Home (A-163)
+- **New Home panel: Feedback coverage.** For each squad you can see, how many swimmers have had feedback in the last 30 days, as a count and a percentage. Tap "x without" to list the swimmers who haven't, longest first, with the date of their last feedback (or "Never"); each name opens the swimmer. Coaches see only their own squads. It shows squads, never individual coaches. Hide or move it in Customise.
+
 ## Unreleased — Interface tidy-up
 - **Choice buttons are full width again.** Pool length, marking method, feedback mode and similar button groups had shrunk to narrow buttons; they are back to equal widths across the card.
 - **Easier to see and tap on a phone.** Text boxes and dropdowns have a darker outline, the keyboard focus ring is stronger, and controls on touch screens are 44px tall (small chips 38px). Padding is unchanged.
