@@ -209,6 +209,19 @@ label.inline select { width: auto; flex: 1 1 auto; max-width: 280px; margin: 0; 
 .feed-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; }
 .feed p { margin: 6px 0 0; font-size: .92rem; overflow-wrap: anywhere; }
 
+/* Home: feedback coverage panel (A-163) */
+.cov-list { list-style: none; margin: 0; padding: 0; }
+.cov-list > li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.cov-list > li:last-child { border-bottom: none; }
+.cov-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cov-name { flex: 1 1 auto; min-width: 0; }
+.cov-figs { font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cov-bar { height: 4px; border-radius: 2px; background: var(--grey-bg); margin-top: 6px; overflow: hidden; }
+.cov-bar > span { display: block; height: 100%; background: var(--navy-light); }
+.cov-missing { list-style: none; margin: 6px 0 0; padding: 0 0 0 10px; border-left: 2px solid var(--border); }
+.cov-missing li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: .9rem; }
+.cov-missing .dim { font-size: .82rem; white-space: nowrap; }
+
 /* ---------- Settings ---------- */
 .settings-card { margin-bottom: 14px; }
 .settings-card > .dim { margin: 4px 0 10px; font-size: .88rem; }
