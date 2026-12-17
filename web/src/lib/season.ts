@@ -251,7 +251,7 @@ export function breakLabel(ctx: SeasonCtx | undefined, date: string, micro: Micr
   const b = (ctx?.breaks || []).find(x => date >= x.break_start && date <= x.break_end && (!micro || x.season_id === micro.seasonId));
   return b ? "Season break" : "";
 }
-export interface WeekRow { ts: TtSession; m: MicroSession | null; plan: WeekPlan | null; }
+export interface WeekRow { ts: TtSession; m: MicroSession | null; plan: WeekPlan | null; /** Cancelled on this date by an override. */ cancelled?: boolean; }
 export interface WeekDay { date: string; dow: number; rows: WeekRow[]; brk: string; }
 export interface WeekCard { squadId: string; name: string; micro: MicroX | null; seasonTitle: string | null; comp: { name: string; date_from: string } | null; days: WeekDay[]; total: number; written: number; missing: number; }
 
@@ -268,7 +268,9 @@ export function microOfWeek(ctx: SeasonCtx | undefined, squadId: string, wk: str
   return null;
 }
 
-export function buildWeekCard(sq: { id: string; name: string }, tts: Timetable[], wk: string, ctx: SeasonCtx | undefined, plans: WeekPlan[]): WeekCard {
+/** `cancelledOn` says whether a session is cancelled on a date (from its overrides); cancelled sessions don't count as written or missing. */
+export function buildWeekCard(sq: { id: string; name: string }, tts: Timetable[], wk: string, ctx: SeasonCtx | undefined, plans: WeekPlan[],
+  cancelledOn?: (tsId: string, date: string) => boolean): WeekCard {
   const micro = microOfWeek(ctx, sq.id, wk);
   const card: WeekCard = { squadId: sq.id, name: sq.name, micro, seasonTitle: null, comp: null, days: [], total: 0, written: 0, missing: 0 };
   if (micro && ctx) {
@@ -285,13 +287,13 @@ export function buildWeekCard(sq: { id: string; name: string }, tts: Timetable[]
     const dayPlans = plans.filter(p => p.squad_id === sq.id && p.intended_date === date);
     const rows: WeekRow[] = slots.map(ts => {
       const m = ms.find(x => x.start_time === ts.start_time) || null;
-      return { ts, m, plan: m ? dayPlans.find(p => p.micro_session_id === m.id) || null : null };
+      return { ts, m, plan: m ? dayPlans.find(p => p.micro_session_id === m.id) || null : null, cancelled: !!cancelledOn?.(ts.id, date) };
     });
     // Plans not tied to a specific session fill the remaining sessions in time order.
     const used = new Set(rows.filter(r => r.plan).map(r => r.plan!.id));
     const spare = dayPlans.filter(p => !used.has(p.id));
-    rows.forEach(r => { if (!r.plan && spare.length) r.plan = spare.shift()!; });
-    if (!brk) rows.forEach(r => { card.total++; if (r.plan) card.written++; else card.missing++; });
+    rows.forEach(r => { if (!r.plan && !r.cancelled && spare.length) r.plan = spare.shift()!; });
+    if (!brk) rows.forEach(r => { if (r.cancelled && !r.plan) return; card.total++; if (r.plan) card.written++; else card.missing++; });
     card.days.push({ date, dow, rows, brk });
   }
   return card;

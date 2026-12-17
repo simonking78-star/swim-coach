@@ -74,7 +74,8 @@ Roadmap section numbers (S1–S17) match the roadmap PDF *Coach Tools: path to c
 
 - **Routes:** `/timetables`, `/timetables/new`, `/timetables/:id/edit`
 - **Files:** `pages/timetables/Timetables.tsx`, `pages/timetables/TimetableForm.tsx`
-- **Data:** `timetables`, `timetable_sessions`, `timetable_session_overrides`
+- **Data:** `timetables`, `timetable_sessions`, `timetable_session_overrides`, `session_plans` (week plan), `squads` (club order); RPC `my_plan_squads` decides who sees "+ Write" per squad.
+- **Week plan:** below 1024px, one card per squad; at 1024px and wider, a squads × Mon–Sun grid (A-125) with "Show details" for the cards. The week is kept in `?wk=`. Cancelled dates don't count as written or missing.
 - **Access:** timetables: superadmin E, club_admin E, head_coach E, coach R, helper R, parent R, swimmer R
 - **Rules:** "Delete" disables the record. Session times drive attendance length.
 - **Check especially:** that a change to a timetable doesn't silently rewrite past attendance fractions, unless that is the intended recalculation (see the Oct 2026 decision to recalculate monthly figures). Overrides.

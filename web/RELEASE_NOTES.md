@@ -2,6 +2,12 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Timetables week grid on desktop (A-125)
+- **Week plan as a grid on a computer.** At 1024px and wider, Timetables → Week plan shows every squad down the side and Monday to Sunday across, in the club's squad order. Each session shows its time and either "Written" (opens the plan) or "No plan" with "+ Write", which opens the session writer for that squad and date. Hover a session for its location and coaches; "Show details" switches back to the full cards with "Edit this date". Phones are unchanged.
+- **"+ Write" only for squads you can write plans for**, on phones and computers. Coaches see it for their own squads.
+- **Cancelled sessions no longer count as missing a plan**, and no longer offer "+ Write".
+- **The week you're looking at is kept** when you go to a plan and come back.
+
 ## Unreleased — Interface tidy-up
 - **Choice buttons are full width again.** Pool length, marking method, feedback mode and similar button groups had shrunk to narrow buttons; they are back to equal widths across the card.
 - **Easier to see and tap on a phone.** Text boxes and dropdowns have a darker outline, the keyboard focus ring is stronger, and controls on touch screens are 44px tall (small chips 38px). Padding is unchanged.
