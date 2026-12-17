@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { COVERAGE_DAYS, useCoverage } from "../lib/coverage";
 import { fmtCount, fmtDate, useHomeStats, useSquadFeedback, type HomeStats } from "../lib/stats";
 import { useClub } from "../club/ClubProvider";
 
@@ -153,8 +155,59 @@ export function SquadFeedbackPanel() {
   );
 }
 
+/** Coaches: per squad, how many swimmers have had feedback recently, and who hasn't. */
+export function FeedbackCoveragePanel() {
+  const { club } = useClub();
+  const q = useCoverage(club);
+  const squads = q.data ?? [];
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <PanelShell title="Feedback coverage" subtitle={`Swimmer feedback in the last ${COVERAGE_DAYS} days`}>
+      <StatusLine loading={q.isLoading} error={q.error} />
+      {q.data && squads.length === 0 && <p className="dim">No swimmers you can see in this club.</p>}
+      {squads.length > 0 && (
+        <ul className="cov-list">
+          {squads.map(sq => {
+            const missing = sq.uncovered.length;
+            const isOpen = open === sq.id;
+            return (
+              <li key={sq.id}>
+                <div className="cov-row">
+                  <strong className="cov-name">{sq.name}</strong>
+                  <span className="cov-figs">
+                    {fmtCount(sq.covered)} of {fmtCount(sq.swimmers)} · <strong>{sq.pct}%</strong>
+                  </span>
+                  {missing > 0 ? (
+                    <button type="button" className="btn small" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : sq.id)}>
+                      {isOpen ? "Hide" : `${fmtCount(missing)} without`}
+                    </button>
+                  ) : (
+                    <span className="chip">All covered</span>
+                  )}
+                </div>
+                <div className="cov-bar" aria-hidden="true"><span style={{ width: `${sq.pct ?? 0}%` }} /></div>
+                {isOpen && (
+                  <ul className="cov-missing">
+                    {sq.uncovered.map(s => (
+                      <li key={s.id}>
+                        <Link to={`/swimmers/${s.id}`}>{s.name}</Link>
+                        <span className="dim">{s.last ? `Last ${fmtDate(s.last)}` : "Never"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </PanelShell>
+  );
+}
+
 export const PANEL_COMPONENTS = {
   system: SystemPanel,
   squads: SquadsPanel,
-  squadFeedback: SquadFeedbackPanel
+  squadFeedback: SquadFeedbackPanel,
+  feedbackCoverage: FeedbackCoveragePanel
 } as const;
