@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { COVERAGE_DAYS, useCoverage } from "../lib/coverage";
+import { useAuth } from "../auth/AuthProvider";
 import { fmtCount, fmtDate, useHomeStats, useSquadFeedback, type HomeStats } from "../lib/stats";
 import { useClub } from "../club/ClubProvider";
 
@@ -158,13 +159,14 @@ export function SquadFeedbackPanel() {
 /** Coaches: per squad, how many swimmers have had feedback recently, and who hasn't. */
 export function FeedbackCoveragePanel() {
   const { club } = useClub();
-  const q = useCoverage(club);
+  const { access } = useAuth();
+  const q = useCoverage(club, access);
   const squads = q.data ?? [];
   const [open, setOpen] = useState<string | null>(null);
   return (
     <PanelShell title="Feedback coverage" subtitle={`Swimmer feedback in the last ${COVERAGE_DAYS} days`}>
       <StatusLine loading={q.isLoading} error={q.error} />
-      {q.data && squads.length === 0 && <p className="dim">No swimmers you can see in this club.</p>}
+      {q.data && squads.length === 0 && <p className="dim">No swimmers in your squads at this club.</p>}
       {squads.length > 0 && (
         <ul className="cov-list">
           {squads.map(sq => {
