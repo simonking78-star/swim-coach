@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  COUNTS_LABEL, CYCLE_LABEL, KIND_LABEL, STREAMS, levelSummary, loadDeterminants, loadProtocol, newVersion, publishProblems,
+  COUNTS_LABEL, CYCLE_LABEL, KIND_LABEL, STREAMS, durationLabel, isDistanceTest, levelSummary, loadDeterminants, loadProtocol, newVersion, publishProblems,
   publishVersion, saveReliability, saveVersion, setProtocolStatus, unitOf, versionLabel,
   type Level, type Protocol, type Reliability, type RepsRound, type Sheet, type Status, type Version
 } from "../../lib/measures";
@@ -97,14 +97,15 @@ function VersionView({ p, v, reliability, canPublish, onNewVersion, hasDraft, on
       <section className="card">
         <h2>{versionLabel(v)} {v.published_at ? <span className="dim">· published {fmtDate(v.published_at.slice(0, 10))} · locked</span> : <span className="dim">· draft</span>}</h2>
         <dl className="mm-dl">
-          {p.kind === "timed" && <><dt>Trials</dt><dd>{v.measure.trials ?? "–"} · counts: {COUNTS_LABEL[v.measure.counts ?? "best"]}{v.measure.rest_s ? ` · ${v.measure.rest_s} s rest` : ""}</dd></>}
+          {p.kind === "timed" && isDistanceTest(v) && <><dt>Swim</dt><dd>{durationLabel(v.measure.duration_s)} continuous · counts: {COUNTS_LABEL.distance}</dd></>}
+          {p.kind === "timed" && !isDistanceTest(v) && <><dt>Trials</dt><dd>{v.measure.trials ?? "–"} · counts: {COUNTS_LABEL[v.measure.counts ?? "best"]}{v.measure.rest_s ? ` · ${v.measure.rest_s} s rest` : ""}</dd></>}
           <dt>Cycle week</dt><dd>{v.intended_cycle ? CYCLE_LABEL[v.intended_cycle] + " weeks" : "Any"}</dd>
           <dt>Minimum gap</dt><dd>{v.min_gap_days} days between tests</dd>
           <dt>Unit</dt><dd>{unit}</dd>
         </dl>
         <h3>Levels</h3>
         <ul className="mm-levels">{v.levels.map(l => (
-          <li key={l.key}><strong>{l.label}</strong> <span className="dim">({l.key}{l.streams?.length ? ` · ${l.streams.join(", ")}` : ""})</span><br />{levelSummary(p, l)}
+          <li key={l.key}><strong>{l.label}</strong> <span className="dim">({l.key}{l.streams?.length ? ` · ${l.streams.join(", ")}` : ""})</span><br />{levelSummary(p, l, v)}
             {p.kind === "checklist" && <ul>{(l.criteria ?? []).map(c => <li key={c.key}>{c.label}</li>)}</ul>}</li>
         ))}</ul>
         <h3>Protocol sheet</h3>
@@ -207,15 +208,24 @@ function VersionEditor({ p, v: initial, onSaved, onPublish }: { p: Protocol; v: 
           <option value="">Any week</option>{Object.entries(CYCLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l} weeks</option>)}</select></label>
         <label>Minimum days between tests<input type="number" min={0} value={v.min_gap_days} onChange={e => up({ min_gap_days: Math.max(0, Number(e.target.value) || 0) })} /></label>
       </div>
-      {p.kind === "timed" && (
+      {p.kind === "timed" && isDistanceTest(v) && (
+        <div className="field-pair">
+          <label>Result is<select value="distance" onChange={e => up({ measure: { ...v.measure, counts: e.target.value as Version["measure"]["counts"], unit: "s", trials: v.measure.trials ?? 3 } })}>
+            {Object.entries(COUNTS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+          <label>Swim lasts (minutes)<input type="number" min={1} max={120} value={Math.round((v.measure.duration_s ?? 1800) / 60)} onChange={e => up({ measure: { ...v.measure, duration_s: Math.max(1, Number(e.target.value) || 1) * 60 } })} /></label>
+        </div>
+      )}
+      {p.kind === "timed" && isDistanceTest(v) && <p className="hint">One number per swimmer: total metres swum in the time. Further is better.</p>}
+      {p.kind === "timed" && !isDistanceTest(v) && (
         <div className="field-pair">
           <label>Trials<input type="number" min={1} max={20} value={v.measure.trials ?? 3} onChange={e => up({ measure: { ...v.measure, trials: Number(e.target.value) || 1, unit: "s" } })} /></label>
-          <label>Result is<select value={v.measure.counts ?? "best"} onChange={e => up({ measure: { ...v.measure, counts: e.target.value as Version["measure"]["counts"], unit: "s" } })}>
+          <label>Result is<select value={v.measure.counts ?? "best"} onChange={e => { const c = e.target.value as Version["measure"]["counts"];
+            up({ measure: c === "distance" ? { ...v.measure, counts: c, unit: "m", duration_s: v.measure.duration_s ?? 1800, precision: 0, splits: [] } : { ...v.measure, counts: c, unit: "s" } }); }}>
             {Object.entries(COUNTS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <label>Rest between trials (s)<input type="number" min={0} value={v.measure.rest_s ?? 0} onChange={e => up({ measure: { ...v.measure, rest_s: Number(e.target.value) || 0 } })} /></label>
         </div>
       )}
-      {p.kind === "timed" && (
+      {p.kind === "timed" && !isDistanceTest(v) && (
         <fieldset className="choice-set"><legend>Splits recorded with each trial</legend>
           {[["approach", "Approach (last 5 m in)"], ["wall", "Wall time"], ["out", "Out-phase"]].map(([k, l]) => (
             <label key={k} className="inline check-inline"><input type="checkbox" checked={(v.measure.splits ?? []).includes(k)}
@@ -239,7 +249,7 @@ function VersionEditor({ p, v: initial, onSaved, onPublish }: { p: Protocol; v: 
           {p.kind === "timed" && (
             <div className="field-pair">
               <label>Stroke<select value={l.stroke ?? "Freestyle"} onChange={e => upLevel(i, { stroke: e.target.value })}>{STROKES.map(s => <option key={s}>{s}</option>)}</select></label>
-              <label>Distance (m)<input type="number" min={1} value={l.distance_m ?? ""} onChange={e => upLevel(i, { distance_m: Number(e.target.value) || undefined })} /></label>
+              {!isDistanceTest(v) && <label>Distance (m)<input type="number" min={1} value={l.distance_m ?? ""} onChange={e => upLevel(i, { distance_m: Number(e.target.value) || undefined })} /></label>}
               <label>Start<select value={l.start ?? "push"} onChange={e => upLevel(i, { start: e.target.value as Level["start"] })}><option value="push">Push</option><option value="dive">Dive</option></select></label>
               <label>Set-up<input value={l.setup ?? ""} onChange={e => upLevel(i, { setup: e.target.value })} placeholder="Markers, camera" /></label>
             </div>

@@ -2,7 +2,7 @@ import { Chart } from "react-chartjs-2";
 import type { ChartData, ChartOptions } from "chart.js";
 import "../lib/chartSetup";
 import { C } from "../lib/chartSetup";
-import { fmt2, fmtSecs, type GapRow, type Variant, type WindowRow } from "../lib/measures";
+import { fmt2, fmtMetres, fmtSecs, type DistanceRow, type GapRow, type Variant, type WindowRow } from "../lib/measures";
 
 // Charts for the graded repeat set (RRSC Test Set Timings workbook):
 //  • WindowChart — one month's testing window, as in the workbook's "Points per
@@ -122,6 +122,43 @@ export function GapWindowChart({ rows, variants, target }: { rows: GapRow[]; var
     <div className="chart-scroll" style={{ overflowX: "auto" }}>
       <div className="chart-h" style={{ height: 340, "--h": "340px", minWidth: w } as React.CSSProperties}><Chart type="bar" data={data} options={options} role="img"
         aria-label={"Times with and without fins for each swimmer, with the gap and the target gap: " + sorted.map(r => `${r.full_name} gap ${fmtSecs(r.gap)}`).join(", ")} /></div>
+    </div>
+  );
+}
+
+// Distance-in-a-fixed-time test (e.g. T30): a bar for each swimmer's metres and
+// the group average as a line. Grouped by age, then name — never by result.
+export function DistanceWindowChart({ rows, duration }: { rows: DistanceRow[]; duration: string }) {
+  const sorted = [...rows].sort((a, b) => (a.age ?? 99) - (b.age ?? 99) || a.full_name.localeCompare(b.full_name));
+  const labels = sorted.map((r, i) => (i === 0 || sorted[i - 1].age !== r.age ? [r.full_name, `Age ${r.age ?? "?"}`] : [r.full_name]));
+  const vals = sorted.map(r => r.distance).filter((x): x is number => x != null);
+  const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  const data = {
+    labels,
+    datasets: [
+      ...(mean != null ? [{
+        type: "line" as const, label: `Average (${fmtMetres(mean)})`, data: sorted.map(() => mean),
+        borderColor: C.navy, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, order: 0
+      }] : []),
+      { type: "bar" as const, label: `Metres in ${duration}`, data: sorted.map(r => r.distance), backgroundColor: C.a, borderRadius: 3, order: 1 }
+    ]
+  } as unknown as ChartData<"bar">;
+  const options: ChartOptions<"bar"> = {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    scales: {
+      y: { beginAtZero: true, title: { display: true, text: "Metres" }, grid: { color: C.grid } },
+      x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 70, minRotation: 50, font: { size: 10 } } }
+    },
+    plugins: {
+      legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+      tooltip: { callbacks: { title: items => sorted[items[0].dataIndex].full_name, label: c => `${c.dataset.label}: ${fmtMetres(c.parsed.y as number)}` } }
+    }
+  };
+  const w = Math.max(320, sorted.length * 26);
+  return (
+    <div className="chart-scroll" style={{ overflowX: "auto" }}>
+      <div className="chart-h" style={{ height: 340, "--h": "340px", minWidth: w } as React.CSSProperties}><Chart type="bar" data={data} options={options} role="img"
+        aria-label={`Metres swum in ${duration} for each swimmer: ` + sorted.map(r => `${r.full_name} ${fmtMetres(r.distance)}`).join(", ")} /></div>
     </div>
   );
 }

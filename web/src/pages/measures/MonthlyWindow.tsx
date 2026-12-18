@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useClub } from "../../club/ClubProvider";
 import { ClubPicker } from "../../club/ClubPicker";
 import {
-  FLAG_LABEL, VS_AGE_LABEL, fmt2, fmtSecs, loadGapProtocols, loadGapWindowRows, loadProtocols, loadWindowMonths, loadWindowRows, monthLabel,
-  type GapRow, type MeasureRule
+  FLAG_LABEL, VS_AGE_LABEL, durationLabel, fmt2, fmtMetres, fmtSecs, loadDistanceProtocols, loadDistanceWindowRows, loadGapProtocols, loadGapWindowRows,
+  loadProtocols, loadWindowMonths, loadWindowRows, monthLabel, type DistanceRow, type GapRow, type MeasureRule
 } from "../../lib/measures";
 import { fmtDate } from "../../lib/util";
 import { MBack, NoAccess, useMeasuresAccess } from "./Measures";
@@ -14,6 +14,7 @@ import { StatsBack } from "../stats/StatsHub";
 
 const WindowChart = lazyPage(() => import("../../components/TestWindowCharts"));
 const GapChart = lazyPage(() => import("../../components/TestWindowCharts").then(x => ({ default: x.GapWindowChart })));
+const DistanceChart = lazyPage(() => import("../../components/TestWindowCharts").then(x => ({ default: x.DistanceWindowChart })));
 
 // Monthly testing window: every swimmer tested on a graded repeat set in one
 // calendar month (their latest result that month), as in the RRSC Test Set
@@ -41,16 +42,21 @@ export function MonthlyWindow({ from = "measures" }: { from?: "measures" | "stat
 
   const protocols = useQuery({ queryKey: ["mm_protocols", club], enabled: !!club && canView, queryFn: () => loadProtocols(club!) });
   const gapQ = useQuery({ queryKey: ["mm_gap_protocols", club], enabled: !!club && canView, queryFn: () => loadGapProtocols(club!) });
+  const distQ = useQuery({ queryKey: ["mm_distance_protocols", club], enabled: !!club && canView, queryFn: () => loadDistanceProtocols(club!) });
   const gapMeasure = new Map((gapQ.data ?? []).map(g => [g.protocol.id, g.measure] as [string, MeasureRule]));
+  const distMeasure = new Map((distQ.data ?? []).map(g => [g.protocol.id, g.measure] as [string, MeasureRule]));
   const repsProtocols = useMemo(() => [
     ...(protocols.data ?? []).filter(p => p.kind === "reps" && p.status !== "draft"),
-    ...(gapQ.data ?? []).map(g => g.protocol)
-  ], [protocols.data, gapQ.data]);
+    ...(gapQ.data ?? []).map(g => g.protocol),
+    ...(distQ.data ?? []).map(g => g.protocol)
+  ], [protocols.data, gapQ.data, distQ.data]);
   useEffect(() => { if (!pid && repsProtocols.length) set("protocol", repsProtocols[0].id); }, [pid, repsProtocols]); // eslint-disable-line react-hooks/exhaustive-deps
   const isGap = gapMeasure.has(pid);
+  const isDist = distMeasure.has(pid);
   const months = useQuery({ queryKey: ["mm_window_months", pid], enabled: !!pid, queryFn: () => loadWindowMonths(pid) });
   useEffect(() => { if (pid && !month && months.data?.length) set("month", months.data[0].month); }, [pid, month, months.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rowsQ = useQuery({ queryKey: ["mm_window_rows", pid, month], enabled: !!pid && !!month && !!gapQ.data && !isGap, queryFn: () => loadWindowRows(pid, month) });
+  const rowsQ = useQuery({ queryKey: ["mm_window_rows", pid, month], enabled: !!pid && !!month && !!gapQ.data && !!distQ.data && !isGap && !isDist, queryFn: () => loadWindowRows(pid, month) });
+  const distRowsQ = useQuery({ queryKey: ["mm_distance_rows", pid, month], enabled: !!pid && !!month && isDist, queryFn: () => loadDistanceWindowRows(pid, month) });
   const gapRowsQ = useQuery({ queryKey: ["mm_gap_rows", pid, month], enabled: !!pid && !!month && isGap, queryFn: () => loadGapWindowRows(pid, month) });
 
   const back = from === "stats" ? <StatsBack /> : <MBack />;
@@ -61,7 +67,8 @@ export function MonthlyWindow({ from = "measures" }: { from?: "measures" | "stat
   const gapRows = gapRowsQ.data ?? [];
   const all = rowsQ.data ?? [];
   const scored = all.filter(r => r.points_per_age != null);
-  const squads = [...new Set([...all, ...gapRows].map(r => r.squad_name ?? "No squad"))].sort();
+  const distRows = distRowsQ.data ?? [];
+  const squads = [...new Set([...all, ...gapRows, ...distRows].map(r => r.squad_name ?? "No squad"))].sort();
   const rows = squad ? all.filter(r => (r.squad_name ?? "No squad") === squad) : all;
   const shown = rows.filter(r => r.points_per_age != null);
   const bySquad = groupBy(scored, r => r.squad_name ?? "No squad");
@@ -74,11 +81,11 @@ export function MonthlyWindow({ from = "measures" }: { from?: "measures" | "stat
       {back}
       <div className="page-head row">
         <div><h1><span aria-hidden="true">📊</span> Monthly testing window</h1>
-          <p className="dim">Everyone tested in a month: graded test sets against the at-age benchmark, and paired tests (like the 50m Kick) against their target gap.</p></div>
+          <p className="dim">Everyone tested in a month: graded test sets against the at-age benchmark, and paired tests (like the 50m Kick) against their target gap, and distance swims (like the T30) in metres.</p></div>
         <ClubPicker />
       </div>
 
-      {protocols.isLoading || gapQ.isLoading ? <p className="dim">Loading…</p>
+      {protocols.isLoading || gapQ.isLoading || distQ.isLoading ? <p className="dim">Loading…</p>
         : !repsProtocols.length ? <div className="card"><p>No graded or paired test sets have been run for {club} yet.</p><Link className="btn" to="/measures/run">Run a test</Link></div>
         : (
           <>
@@ -92,7 +99,9 @@ export function MonthlyWindow({ from = "measures" }: { from?: "measures" | "stat
                 <option value="">All squads</option>{squads.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
             </div>
 
-            {isGap ? <GapWindow rows={squad ? gapRows.filter(r => (r.squad_name ?? "No squad") === squad) : gapRows} all={gapRows}
+            {isDist ? <DistanceWindow rows={squad ? distRows.filter(r => (r.squad_name ?? "No squad") === squad) : distRows} all={distRows}
+                code={p?.code ?? ""} month={month} squad={squad} measure={distMeasure.get(pid)!} loading={distRowsQ.isLoading} error={distRowsQ.error as Error | null} />
+              : isGap ? <GapWindow rows={squad ? gapRows.filter(r => (r.squad_name ?? "No squad") === squad) : gapRows} all={gapRows}
                 code={p?.code ?? ""} month={month} squad={squad} measure={gapMeasure.get(pid)!} loading={gapRowsQ.isLoading} error={gapRowsQ.error as Error | null} />
               : rowsQ.isLoading ? <p className="dim">Loading…</p>
               : rowsQ.error ? <p className="msg error">{(rowsQ.error as Error).message}</p>
@@ -237,6 +246,74 @@ function GapWindow({ rows, all, code, month, squad, measure, loading, error }: {
         </table>
       </div>
       <p className="hint">One result per swimmer: their latest in the month. Gap = time without fins − time with fins; ✓ = within the target. "Since last test" appears once the test is closed.</p>
+    </>
+  );
+}
+
+/** Monthly window for a distance-in-a-fixed-time test (e.g. T30): metres swum, squad and age-group averages. */
+function DistanceWindow({ rows, all, code, month, squad, measure, loading, error }: {
+  rows: DistanceRow[]; all: DistanceRow[]; code: string; month: string; squad: string; measure: MeasureRule; loading: boolean; error: Error | null;
+}) {
+  if (loading) return <p className="dim">Loading…</p>;
+  if (error) return <p className="msg error">{error.message}</p>;
+  if (!rows.length) return <p className="dim">No results in this window.</p>;
+  const dur = durationLabel(measure.duration_s);
+  const dates = [...new Set(rows.map(r => r.session_date))].sort();
+  const withPrev = rows.filter(r => r.change_prev != null);
+  const bySquad = groupBy(all, r => r.squad_name ?? "No squad");
+  const byAge = groupBy(rows, r => r.age ?? -1);
+  const avgRow = (label: string, rs: DistanceRow[]) => (
+    <tr key={label}><th scope="row">{label}</th><td className="num">{rs.length}</td>
+      <td className="num"><strong>{fmtMetres(avg(rs.map(r => r.distance)))}</strong></td>
+      <td className="num">{fmtMetres(Math.max(...rs.map(r => r.distance ?? 0)) || null)}</td>
+      <td className="num">{rs.filter(r => (r.change_prev ?? 0) > 0).length}</td></tr>
+  );
+  const head = (first: string) => (
+    <thead><tr><th>{first}</th><th className="num">Swimmers</th><th className="num">Average</th><th className="num">Furthest</th><th className="num">Further than last time</th></tr></thead>
+  );
+  return (
+    <>
+      <div className="stat-row" style={{ marginTop: 14 }}>
+        <div className="stat"><span className="stat-label">Swimmers tested</span><span className="stat-value">{rows.length}</span><span className="stat-note">{dates.map(d => fmtDate(d)).join(", ")}</span></div>
+        <div className="stat"><span className="stat-label">Average distance</span><span className="stat-value">{fmtMetres(avg(rows.map(r => r.distance)))}</span><span className="stat-note">in {dur} · {squad || "all squads"}</span></div>
+        <div className="stat"><span className="stat-label">Further than last time</span><span className="stat-value">{withPrev.filter(r => (r.change_prev as number) > 0).length}</span><span className="stat-note">of {withPrev.length} tested before</span></div>
+        <div className="stat"><span className="stat-label">Average change</span><span className="stat-value">{withPrev.length ? `${(avg(withPrev.map(r => r.change_prev)) as number) >= 0 ? "+" : "−"}${fmtMetres(Math.abs(avg(withPrev.map(r => r.change_prev)) as number))}` : "–"}</span><span className="stat-note">since each swimmer's last test</span></div>
+      </div>
+
+      <section className="card chart-card" style={{ marginTop: 14 }}>
+        <h2>{code} · {monthLabel(month)}{squad ? ` · ${squad}` : ""}</h2>
+        <Suspense fallback={<p className="dim">Loading chart…</p>}><DistanceChart rows={rows} duration={dur} /></Suspense>
+        <p className="hint">Bars: each swimmer's total metres in {dur}. Line: the average for {squad || "everyone tested"}. Grouped by age, then by name.</p>
+      </section>
+
+      <div className="profile-grid" style={{ marginTop: 14 }}>
+        <section className="card">
+          <h2 className="card-title">Squad averages</h2>
+          <div className="table-wrap"><table className="data">{head("Squad")}
+            <tbody>{[...bySquad.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([s, rs]) => avgRow(s, rs))}</tbody></table></div>
+        </section>
+        <section className="card">
+          <h2 className="card-title">Age-group averages{squad ? ` · ${squad}` : ""}</h2>
+          <div className="table-wrap"><table className="data">{head("Age")}
+            <tbody>{[...byAge.entries()].sort((a, b) => a[0] - b[0]).map(([a, rs]) => avgRow(a < 0 ? "Unknown" : String(a), rs))}</tbody></table></div>
+        </section>
+      </div>
+
+      <div className="table-wrap card" style={{ marginTop: 14 }}>
+        <table className="data">
+          <caption className="sr-only">Results in this window, by age then name</caption>
+          <thead><tr><th>Swimmer</th><th>Squad</th><th className="num">Age</th><th className="num">Distance</th><th>Since last test</th><th>Date</th></tr></thead>
+          <tbody>{[...rows].sort((a, b) => (a.age ?? 99) - (b.age ?? 99) || a.full_name.localeCompare(b.full_name)).map(r => (
+            <tr key={r.result_id}>
+              <th scope="row"><Link to={`/swimmers/${r.swimmer_id}`}>{r.full_name}</Link></th><td>{r.squad_name ?? "–"}</td><td className="num">{r.age ?? "–"}</td>
+              <td className="num"><strong>{fmtMetres(r.distance)}</strong></td>
+              <td>{r.change_prev == null ? (r.flag ? FLAG_LABEL[r.flag] : "–") : r.change_prev > 0 ? `${fmtMetres(r.change_prev)} further` : r.change_prev < 0 ? `${fmtMetres(-r.change_prev)} shorter` : "same distance"}</td>
+              <td>{fmtDate(r.session_date)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="hint">One result per swimmer: their latest in the month. "Since last test" appears once the test is closed.</p>
     </>
   );
 }

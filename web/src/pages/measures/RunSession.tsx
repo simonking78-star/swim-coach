@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../auth/AuthProvider";
 import { clockable, loadClubSwimmers, loadSwimmersByIds, mmss, phaseAt, valuesFor, roundLabel, type TestSwimmer } from "../../lib/tests";
 import {
-  CAUTION_LABEL, CYCLE_LABEL, FLAG_LABEL, NOT_TESTED, TIMING, clubOfSession, defaultLevelKey, fmtSecs, fmtValue, gapValue, isGapTest, levelSummary, roundTo, loadSession, loadSessionResults,
+  CAUTION_LABEL, CYCLE_LABEL, FLAG_LABEL, NOT_TESTED, TIMING, clubOfSession, defaultLevelKey, durationLabel, fmtMetres, fmtSecs, fmtValue, gapValue, isDistanceTest, isGapTest, levelSummary, roundTo, loadSession, loadSessionResults,
   loadSessionTrials, loadVersion, parseSeconds, removeResult, repsModel, saveResult, saveTrial, trialValue, unitOf, updateSession, versionLabel,
   type Level, type MmResult, type MmSession, type Protocol, type Trial, type Version
 } from "../../lib/measures";
@@ -34,7 +34,7 @@ export function RunSession() {
   const ver = useQuery({ queryKey: ["mm_version", s?.version_id], enabled: !!s, queryFn: () => loadVersion(s!.version_id), staleTime: Infinity });
   const sw = useQuery({ queryKey: ["mm_session_swimmers", id, s?.swimmer_ids.join(",")], enabled: !!s, queryFn: () => loadSwimmersByIds(s!.swimmer_ids) });
   const res = useQuery({ queryKey: ["mm_results", id], enabled: !!s, queryFn: () => loadSessionResults(id!), refetchInterval: live ? 10000 : false });
-  const tri = useQuery({ queryKey: ["mm_trials", id], enabled: !!s && ver.data?.protocol.kind === "timed", queryFn: () => loadSessionTrials(id!), refetchInterval: live ? 10000 : false });
+  const tri = useQuery({ queryKey: ["mm_trials", id], enabled: !!s && ver.data?.protocol.kind === "timed" && !isDistanceTest(ver.data.version), queryFn: () => loadSessionTrials(id!), refetchInterval: live ? 10000 : false });
 
   // Local copies so taps show instantly; server rows replace them unless changed here in the last few seconds.
   const [rows, setRows] = useState<Record<string, Row>>({});
@@ -73,10 +73,11 @@ export function RunSession() {
   const levelOf = (k: string | null | undefined) => v.levels.find(l => l.key === k) ?? null;
   const elapsed = s.clock_started_at ? Math.max(0, (now - Date.parse(s.clock_started_at)) / 1000) : 0;
   const canClock = p.kind === "reps" && v.levels.every(l => clockable(repsModel(l)));
+  const distTest = isDistanceTest(v);
 
   const rowFor = (x: TestSwimmer): Row => rows[x.id] ?? {
     session_id: s.id, swimmer_id: x.id, level_key: defaultLevelKey(v.levels, x.squad) ?? "", status: "recorded", raw: {},
-    conditions: p.kind === "timed" ? { timing } : {}
+    conditions: p.kind === "timed" && !distTest ? { timing } : {}
   };
 
   const commit = async (row: Row): Promise<string | null> => {
@@ -148,7 +149,10 @@ export function RunSession() {
             : <span className="clock-note">Some rounds have no send-off, so record each swimmer by hand.</span>)}
         </div>
       )}
-      {live && p.kind === "timed" && (
+      {live && p.kind === "timed" && distTest && (
+        <p className="notice">{durationLabel(v.measure.duration_s)} continuous swim. Type each swimmer's total distance in metres when the time is up; it saves as you leave the box.</p>
+      )}
+      {live && p.kind === "timed" && !distTest && (
         <label className="inline">Timing method for new results<select value={timing} onChange={e => setTiming(e.target.value)}>{TIMING.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       )}
       <div className="run-tools">
@@ -162,7 +166,9 @@ export function RunSession() {
           const lv = levelOf(row.level_key);
           const ts = row.id ? trials[row.id] ?? [] : [];
           const gapTest = isGapTest(v);
-          const value = gapTest ? gapValue(ts, v.measure.variants!).gap
+          const dist = (row.raw as { distance_m?: number | null }).distance_m ?? null;
+          const value = distTest ? dist
+            : gapTest ? gapValue(ts, v.measure.variants!).gap
             : p.kind === "timed" ? trialValue(ts, v.measure.counts === "gap" ? "best" : v.measure.counts, p.better)
             : p.kind === "reps" ? Object.values(row.raw as Record<string, { done: number | null }>).reduce((a, r) => a + (r?.done ?? 0), 0)
             : Object.values(row.raw as Record<string, number>).reduce((a, n) => a + (typeof n === "number" ? n : 0), 0);
@@ -185,16 +191,19 @@ export function RunSession() {
                     </select>
                   : row.status === "not_tested" && <span className="chip">Not tested: {row.not_tested_reason}</span>}
               </div>
-              {lv && <p className="dim tc-level">{levelSummary(p, lv)}</p>}
+              {lv && <p className="dim tc-level">{levelSummary(p, lv, v)}</p>}
 
               {row.status === "recorded" && lv && p.kind === "reps" && (
                 <RepsCapture lv={lv} row={row} editable={editable} running={running} elapsed={elapsed} name={x.full_name}
                   onChange={raw => commit({ ...row, raw })} />
               )}
+              {row.status === "recorded" && lv && p.kind === "timed" && distTest && (
+                <DistanceCapture value={dist} editable={editable} name={x.full_name} onSave={m => commit({ ...row, raw: m == null ? {} : { distance_m: m } })} />
+              )}
               {row.status === "recorded" && lv && p.kind === "timed" && gapTest && (
                 <PairedCapture v={v} trials={ts} editable={editable} name={x.full_name} onTrial={tr => setTrial(x, tr)} />
               )}
-              {row.status === "recorded" && lv && p.kind === "timed" && !gapTest && (
+              {row.status === "recorded" && lv && p.kind === "timed" && !gapTest && !distTest && (
                 <TimedCapture v={v} trials={ts} editable={editable} name={x.full_name} onTrial={tr => setTrial(x, tr)} />
               )}
               {row.status === "recorded" && lv && p.kind === "checklist" && (
@@ -207,7 +216,7 @@ export function RunSession() {
                       onChange={e => commit({ ...row, conditions: { ...row.conditions, [k]: e.target.checked } })} /> {k === "illness" ? "Recently ill" : "Missed training last week"}</label>))}
                 </div>
               )}
-              <div className="tc-foot"><span>{gapTest ? "Gap" : "Result"} <strong className="tc-score">{row.status === "not_tested" || (p.kind !== "timed" && !Object.keys(row.raw).length) ? "–" : gapTest ? fmtSecs(value, v.measure.precision) : fmtValue(value, unit)}</strong>
+              <div className="tc-foot"><span>{gapTest ? "Gap" : "Result"} <strong className="tc-score">{row.status === "not_tested" || (p.kind !== "timed" && !Object.keys(row.raw).length) ? "–" : distTest ? fmtMetres(value) : gapTest ? fmtSecs(value, v.measure.precision) : fmtValue(value, unit)}</strong>
                 {gapTest && value != null && v.measure.target_gap_s != null && <span className={"chip mm-flag " + (value <= v.measure.target_gap_s ? "mm-improved" : "mm-caution")} style={{ marginLeft: 6 }}>
                   {value <= v.measure.target_gap_s ? `within ${v.measure.target_gap_s} s target` : `${fmtSecs(value - v.measure.target_gap_s, v.measure.precision)} over target`}</span>}</span>
                 {!live && row.flag && <span className={"chip mm-flag mm-" + row.flag}>{FLAG_LABEL[row.flag]}</span>}</div>
@@ -340,6 +349,31 @@ function PairedCapture({ v, trials, editable, name, onTrial }: { v: Version; tri
         );
       })}
       {v.measure.interval_s && <p className="hint">On a {Math.floor(v.measure.interval_s / 60)}:{String(v.measure.interval_s % 60).padStart(2, "0")} cycle. Type seconds (e.g. 48) or m:ss (1:05); times are kept to the nearest {dp === 0 ? "second" : `${dp} dp`}.</p>}
+    </div>
+  );
+}
+
+/** Distance-in-a-fixed-time test (e.g. T30): one box, total metres swum. */
+function DistanceCapture({ value, editable, name, onSave }: { value: number | null; editable: boolean; name: string; onSave: (m: number | null) => void }) {
+  const [txt, setTxt] = useState(value == null ? "" : String(value));
+  const [bad, setBad] = useState(false);
+  useEffect(() => { setTxt(value == null ? "" : String(value)); }, [value]);
+  const done = () => {
+    const t = txt.replace(/[,\s]|m$/gi, "");
+    if (t === "") { setBad(false); if (value != null) onSave(null); return; }
+    const m = Number(t);
+    if (!Number.isFinite(m) || m <= 0 || m > 10000) { setBad(true); return; }
+    setBad(false); const r = Math.round(m); if (r !== value) onSave(r);
+  };
+  return (
+    <div className="mm-trials">
+      <div className="mm-trial"><div className="mm-trial-main">
+        <span className="mm-tno">Total distance</span>
+        <input className={"mm-time" + (bad ? " invalid" : "")} aria-label={`Total metres for ${name}`} inputMode="numeric" placeholder="metres"
+          value={txt} disabled={!editable} onChange={e => setTxt(e.target.value)} onBlur={done} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+        <span className="dim">m</span>
+      </div></div>
+      {bad && <p className="hint">Type the metres as a number, e.g. 1850.</p>}
     </div>
   );
 }
