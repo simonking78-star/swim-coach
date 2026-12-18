@@ -21,10 +21,15 @@ export function Modal({ open, onClose, title, children, wide, variant, footer, d
   const [asking, setAsking] = useState(false);
   const drawer = variant === "drawer";
 
+  // Give focus back to whatever opened the dialog when it closes or unmounts.
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => () => { if (opener.current?.isConnected) opener.current.focus(); }, []);
+
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       d.showModal();
       // With a mouse, start in the first field of a drawer. Never on touch: it would pop the keyboard up.
       if (drawer && window.matchMedia?.("(min-width: 900px) and (pointer: fine) and (hover: hover)").matches) {
@@ -32,7 +37,7 @@ export function Modal({ open, onClose, title, children, wide, variant, footer, d
         first?.focus();
       }
     }
-    if (!open && d.open) d.close();
+    if (!open && d.open) { d.close(); if (opener.current?.isConnected) opener.current.focus(); }
     if (!open) setAsking(false);
   }, [open, drawer]);
 
@@ -51,7 +56,10 @@ export function Modal({ open, onClose, title, children, wide, variant, footer, d
       className={"modal" + (wide ? " wide" : "") + (drawer ? " drawer" : "")}
       aria-labelledby={titleId}
       onClose={onClose}
-      // Escape while "Discard your changes?" is showing means keep editing.
+      // Escape is handled here, not by the native cancel event: Chrome lets a page cancel that only
+      // once per user action, so repeated Escapes would otherwise close past the "Discard?" question.
+      // Escape while the question is showing means keep editing.
+      onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); if (asking) setAsking(false); else requestClose(); } }}
       onCancel={e => { e.preventDefault(); if (asking) setAsking(false); else requestClose(); }}
       // Close on the backdrop only when the press started there too, so a text-selection
       // drag that ends outside the card doesn't throw the form away.
