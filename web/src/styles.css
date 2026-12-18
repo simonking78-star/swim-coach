@@ -268,6 +268,9 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .seg { display: grid; gap: 6px; }
 .seg-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .seg-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Four choices: two rows of two on a phone, one row of four on a wider screen. */
+.seg-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 720px) { .seg-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .seg-btn { min-height: var(--ctl-h); padding: 4px 8px; line-height: 1.2; border-radius: 10px; border: 1.5px solid var(--border); background: #fff; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 .seg-btn.on { background: var(--navy); border-color: var(--navy); color: #fff; }
 .att-setup .club-picker { justify-content: flex-start; margin-bottom: 4px; }

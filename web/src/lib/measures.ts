@@ -30,9 +30,11 @@ export interface Level {
 }
 export interface Variant { key: string; label: string; }
 export interface MeasureRule {
-  unit?: "s" | "reps" | "points"; counts?: "best" | "mean_best_two" | "mean" | "single" | "gap"; trials?: number; rest_s?: number; splits?: string[];
+  unit?: "s" | "reps" | "points" | "m"; counts?: "best" | "mean_best_two" | "mean" | "single" | "gap" | "distance"; trials?: number; rest_s?: number; splits?: string[];
   /** Paired timed test: one time per variant; value = last variant − first (e.g. no fins − fins). */
   variants?: Variant[]; target_gap_s?: number; interval_s?: number;
+  /** Distance-in-a-fixed-time test (e.g. T30): how long the swim lasts; the result is metres swum. */
+  duration_s?: number;
   /** Decimal places a time is recorded to (0 = nearest second). */
   precision?: number;
 }
@@ -71,7 +73,7 @@ export interface Trial { id?: string; result_id: string; trial_no: number; varia
 // ---------------------------------------------------------------------------
 export const STATUS_LABEL: Record<Status, string> = { draft: "Draft", pilot: "Pilot", live: "Live", retired: "Retired" };
 export const KIND_LABEL: Record<Kind, string> = { reps: "Repeat set (reps completed)", timed: "Timed trials", checklist: "Skills checklist" };
-export const COUNTS_LABEL: Record<string, string> = { best: "Best trial", mean_best_two: "Mean of the best two", mean: "Mean of all trials", single: "Single trial", gap: "Gap between the paired times" };
+export const COUNTS_LABEL: Record<string, string> = { best: "Best trial", mean_best_two: "Mean of the best two", mean: "Mean of all trials", single: "Single trial", gap: "Gap between the paired times", distance: "Distance swum in the time" };
 export const CYCLE_LABEL: Record<string, string> = { quality: "Quality", endurance: "Endurance", sprint: "Sprint" };
 export const FLAG_LABEL: Record<Flag, string> = {
   baseline: "Baseline", improved: "Real improvement", noise: "Within noise", declined: "Real decline",
@@ -109,6 +111,17 @@ export function defaultLevelKey(levels: Level[], squad: string | null): string |
 /** A paired timed test (e.g. 50m Kick: fins, then no fins), scored on the gap between the times. */
 export const isGapTest = (v: Pick<Version, "measure">) => v.measure.counts === "gap" && (v.measure.variants?.length ?? 0) >= 2;
 
+/** A distance-in-a-fixed-time test (e.g. T30): one number per swimmer, metres swum. */
+export const isDistanceTest = (v: Pick<Version, "measure">) => v.measure.counts === "distance";
+/** "30 min" / "12 min 30 s" for a fixed-time swim. */
+export function durationLabel(sec: number | null | undefined): string {
+  if (!sec) return "";
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m ? `${m} min${s ? ` ${s} s` : ""}` : `${s} s`;
+}
+/** Metres with a thousands separator: "1,850 m". */
+export const fmtMetres = (x: number | null | undefined) => (x == null ? "–" : `${Math.round(x).toLocaleString("en-GB")} m`);
+
 /** Each variant's legal time and the gap (last − first), as the database works it out. */
 export function gapValue(trials: Pick<Trial, "time_s" | "legal" | "variant">[], variants: Variant[]): { times: Record<string, number | null>; gap: number | null } {
   const times: Record<string, number | null> = {};
@@ -141,7 +154,8 @@ export function repsModel(l: Level): TestModel {
   };
 }
 
-export function levelSummary(p: Protocol, l: Level): string {
+export function levelSummary(p: Protocol, l: Level, v?: Pick<Version, "measure">): string {
+  if (p.kind === "timed" && v && isDistanceTest(v)) return [l.stroke, `${durationLabel(v.measure.duration_s)} continuous`, "total metres"].filter(Boolean).join(" · ");
   if (p.kind === "reps") return (l.rounds ?? []).map(r => `${r.reps} × ${r.distance} ${r.stroke === "Individual Medley" ? "IM" : r.stroke}${r.interval ? ` @ ${Math.floor(r.interval / 60)}:${String(r.interval % 60).padStart(2, "0")}` : ""}`).join(", then ");
   if (p.kind === "timed") return [l.stroke, l.distance_m ? `${l.distance_m} m` : null, l.start ? `${l.start} start` : null].filter(Boolean).join(" · ");
   return `${l.criteria?.length ?? 0} criteria, scored 1–3`;
@@ -158,10 +172,11 @@ export function publishProblems(p: Protocol, v: Version): string[] {
     if (!l.label.trim()) out.push(`Level ${l.key} needs a name.`);
     if (p.kind === "reps" && !(l.rounds ?? []).length) out.push(`${l.label || l.key}: add a round.`);
     if (p.kind === "reps") for (const r of l.rounds ?? []) if (!(r.reps > 0 && r.distance > 0)) out.push(`${l.label}: ${r.name} needs reps and distance.`);
-    if (p.kind === "timed" && !(l.distance_m && l.distance_m > 0)) out.push(`${l.label || l.key}: set the distance.`);
+    if (p.kind === "timed" && !isDistanceTest(v) && !(l.distance_m && l.distance_m > 0)) out.push(`${l.label || l.key}: set the distance.`);
     if (p.kind === "checklist" && !(l.criteria ?? []).length) out.push(`${l.label || l.key}: add criteria.`);
   }
-  if (p.kind === "timed" && !(v.measure.trials && v.measure.trials > 0)) out.push("Set the number of trials.");
+  if (p.kind === "timed" && !isDistanceTest(v) && !(v.measure.trials && v.measure.trials > 0)) out.push("Set the number of trials.");
+  if (p.kind === "timed" && isDistanceTest(v) && !(v.measure.duration_s && v.measure.duration_s > 0)) out.push("Set how long the swim lasts.");
   if (!v.sheet.procedure?.trim() || v.sheet.procedure.trim() === "To be written") out.push("Write the procedure on the protocol sheet.");
   return out;
 }
@@ -584,6 +599,13 @@ export function fmtSecs(x: number | null | undefined, dp = 0): string {
 
 /** Paired (gap) protocols in the club, with the measure of their newest published version. */
 export async function loadGapProtocols(club: string): Promise<{ protocol: Protocol; measure: MeasureRule }[]> {
+  return loadTimedProtocols(club, isGapTest);
+}
+/** Distance-in-a-fixed-time protocols (e.g. T30), with the measure of their newest published version. */
+export async function loadDistanceProtocols(club: string): Promise<{ protocol: Protocol; measure: MeasureRule }[]> {
+  return loadTimedProtocols(club, isDistanceTest);
+}
+async function loadTimedProtocols(club: string, test: (v: Pick<Version, "measure">) => boolean): Promise<{ protocol: Protocol; measure: MeasureRule }[]> {
   const ps = (await loadProtocols(club)).filter(p => p.kind === "timed" && p.status !== "draft");
   if (!ps.length) return [];
   const { data, error } = await db.from("mm_protocol_versions").select("protocol_id, major, minor, measure").in("protocol_id", ps.map(p => p.id))
@@ -592,7 +614,51 @@ export async function loadGapProtocols(club: string): Promise<{ protocol: Protoc
   const out: { protocol: Protocol; measure: MeasureRule }[] = [];
   for (const p of ps) {
     const v = (data as { protocol_id: string; measure: MeasureRule }[]).find(x => x.protocol_id === p.id);
-    if (v && isGapTest({ measure: v.measure })) out.push({ protocol: p, measure: v.measure });
+    if (v && test({ measure: v.measure })) out.push({ protocol: p, measure: v.measure });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Monthly window for distance-in-a-fixed-time tests (e.g. T30): each swimmer's
+// latest result in the month — metres swum, and the change since last time.
+// ---------------------------------------------------------------------------
+export interface DistanceRow {
+  result_id: string; swimmer_id: string; full_name: string; squad_id: string | null; squad_name: string | null; session_date: string;
+  age: number | null; distance: number | null; change_prev: number | null; flag: Flag | null;
+}
+export async function loadDistanceWindowRows(protocolId: string, month: string): Promise<DistanceRow[]> {
+  const { from, to } = monthRange(month);
+  const { data, error } = await db.rpc("mm_distance_window_rows", { p_protocol: protocolId, p_from: from, p_to: to });
+  fail(error);
+  return ((data ?? []) as DistanceRow[]).map(r => ({ ...r, distance: num(r.distance), change_prev: num(r.change_prev) }));
+}
+
+// ---------------------------------------------------------------------------
+// Registers: pick a test group from who was at a session (In or Partial).
+// ---------------------------------------------------------------------------
+export interface RegisterPick { key: string; date: string; time: string; present: string[]; marked: number; }
+/** The club's registers (date + start time) in the last `days` days, newest first, with who was there. */
+export async function loadRecentRegisters(clubId: string, days = 21): Promise<RegisterPick[]> {
+  const from = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  type Row = { swimmer_id: string; session_date: string; session_time: string | null; present: boolean | null; status: string | null };
+  const rows: Row[] = [];
+  for (let f = 0; ; f += 1000) {
+    const { data, error } = await sb.from("attendance_records").select("swimmer_id, session_date, session_time, present, status")
+      .eq("club_id", clubId).gte("session_date", from).order("session_date").order("session_time").order("swimmer_id").range(f, f + 999);
+    fail(error);
+    rows.push(...((data ?? []) as Row[]));
+    if ((data ?? []).length < 1000) break;
+  }
+  const by = new Map<string, RegisterPick & { _p: Set<string>; _m: Set<string> }>();
+  for (const r of rows) {
+    const time = (r.session_time ?? "").slice(0, 5);
+    const key = `${r.session_date}_${time}`;
+    let g = by.get(key);
+    if (!g) { g = { key, date: r.session_date, time, present: [], marked: 0, _p: new Set(), _m: new Set() }; by.set(key, g); }
+    g._m.add(r.swimmer_id);
+    if (r.present || r.status === "in" || r.status === "partial") g._p.add(r.swimmer_id);
+  }
+  return [...by.values()].map(({ _p, _m, ...g }) => ({ ...g, present: [..._p], marked: _m.size }))
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
 }

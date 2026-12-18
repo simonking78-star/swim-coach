@@ -2,6 +2,12 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — T30 test and testing from a register
+- **New test: T30 (timed 30-minute swim).** Metrics & Measures → Run a test → T30. Each swimmer has one box: total metres swum in 30 minutes. Further is better; the first result is the baseline and later ones show "x m further" or "x m shorter".
+- **Run a test from a register.** Under Who, "From a register" lists the club's registers from the last three weeks. Pick one and the test is set up for everyone marked In or Partial, saved against that register's date. Works for every test, not just the T30. Phones show the four choices two by two; computers show them in one row.
+- **T30 in the Monthly testing window** (Metrics & Measures and Statistics): metres for each swimmer grouped by age, the average line, squad and age-group averages, and how many went further than last time.
+- **Protocol library:** a timed test can now be set to "Distance swum in the time", with the length of the swim in minutes, so other fixed-time swims (T20 and so on) can be built the same way.
+
 ## Unreleased — Timetables week grid on desktop (A-125)
 - **Week plan as a grid on a computer.** At 1024px and wider, Timetables → Week plan shows every squad down the side and Monday to Sunday across, in the club's squad order. Each session shows its time and either "Written" (opens the plan) or "No plan" with "+ Write", which opens the session writer for that squad and date. Hover a session for its location and coaches; "Show details" switches back to the full cards with "Edit this date". Phones are unchanged.
 - **"+ Write" only for squads you can write plans for**, on phones and computers. Coaches see it for their own squads.

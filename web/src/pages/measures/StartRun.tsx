@@ -5,7 +5,8 @@ import { useAuth } from "../../auth/AuthProvider";
 import { useClub } from "../../club/ClubProvider";
 import { ClubPicker } from "../../club/ClubPicker";
 import { loadClubSwimmers, loadSquads, type TestSwimmer } from "../../lib/tests";
-import { CYCLE_LABEL, WINDOW_KIND, addRunToPlan, coveringWindow, createSession, cycleWeek, levelSummary, loadPlans, loadRunnable, loadWindows, planFor, versionLabel } from "../../lib/measures";
+import { CYCLE_LABEL, WINDOW_KIND, addRunToPlan, coveringWindow, createSession, cycleWeek, levelSummary, loadPlans, loadRecentRegisters, loadRunnable, loadWindows, planFor, versionLabel } from "../../lib/measures";
+import { fmtDate } from "../../lib/util";
 import { logEvent, todayLocal, useCoachName } from "../../lib/util";
 import { MBack, NoAccess, statusChip, useMeasuresAccess } from "./Measures";
 
@@ -17,7 +18,9 @@ import { MBack, NoAccess, statusChip, useMeasuresAccess } from "./Measures";
 // A run that no test window in the season plan covers asks the coach to add
 // it to the plan first (claude/specs/metrics-season-link.md, decision 7).
 
-type Group = "club" | "squad" | "swimmers";
+// "From a register": the group is whoever was marked In or Partial on one of the
+// club's registers in the last three weeks; the test date becomes that register's date.
+type Group = "club" | "squad" | "swimmers" | "register";
 const POOLS: [string, "SC" | "LC"][] = [["25m", "SC"], ["50m", "LC"], ["17m", "SC"]];
 
 export function StartRun() {
@@ -34,6 +37,8 @@ export function StartRun() {
 
   const windows = useQuery({ queryKey: ["mm_windows", club], enabled: !!club && canRun, queryFn: () => loadWindows(club!) });
   const plans = useQuery({ queryKey: ["mm_plans", club], enabled: !!club && canRun, queryFn: () => loadPlans(club!) });
+  const registers = useQuery({ queryKey: ["mm_registers", club], enabled: !!club && canRun, queryFn: () => loadRecentRegisters(club!) });
+  const [regKey, setRegKey] = useState("");
   const [ask, setAsk] = useState(false);
   const [pid, setPid] = useState(params.get("protocol") ?? "");
   const [date, setDate] = useState(todayLocal().date);
@@ -53,12 +58,23 @@ export function StartRun() {
     if (group === "club") return all;
     if (group === "squad") return all.filter(s => s.squad_id === squadId);
     if (group === "swimmers") return all.filter(s => picked.has(s.id));
+    if (group === "register") {
+      const r = registers.data?.find(x => x.key === regKey);
+      if (!r) return [];
+      const ids = new Set(r.present);
+      return all.filter(s => ids.has(s.id) && (!squadOnly || (s.squad_id != null && mySquads.has(s.squad_id))));
+    }
     return [];
-  }, [group, squadId, picked, all]);
+  }, [group, squadId, picked, all, regKey, registers.data, squadOnly, mySquads]);
+  const chosenReg = group === "register" ? registers.data?.find(x => x.key === regKey) ?? null : null;
+  const regLabel = (r: { date: string; time: string }) => `${fmtDate(r.date)}${r.time ? ` at ${r.time}` : ""}`;
+  /** Squads seen on a register (from the swimmers there), for the picker. */
+  const regSquads = (ids: string[]) => { const set = new Set(ids); return [...new Set(all.filter(s => set.has(s.id)).map(s => s.squad ?? "No squad"))].join(", "); };
 
   const cw = useQuery({ queryKey: ["mm_cycle", club, group === "squad" ? squadId : null, date], enabled: !!club && !!date,
     queryFn: () => cycleWeek(club!, group === "squad" && squadId ? squadId : null, date) });
-  useEffect(() => { setMsg(null); setAsk(false); }, [pid, group, squadId, date]);
+  useEffect(() => { setMsg(null); setAsk(false); }, [pid, group, squadId, date, regKey]);
+  useEffect(() => { if (group !== "register") setRegKey(""); }, [group]);
 
   if (!canRun) return <><MBack /><NoAccess /></>;
   const intended = chosenRun?.version.intended_cycle ?? null;
@@ -75,6 +91,7 @@ export function StartRun() {
     if (chosenRun.protocol.fixed_date_only && !win) { setMsg("This test runs on its fixed date only, and no test window in the season plan covers this date. Add one in the Season Plan (Test windows)."); return; }
     if (!group) { setMsg("Choose who the test is for."); return; }
     if (group === "squad" && !squadId) { setMsg("Choose the squad."); return; }
+    if (group === "register" && !chosenReg) { setMsg("Choose the register."); return; }
     if (!chosen.length) { setMsg("No swimmers are in this group."); return; }
     if (!win && mode === "check" && windows.data && plans.data) { setAsk(true); return; }
     setStarting(true);
@@ -86,8 +103,9 @@ export function StartRun() {
         qc.invalidateQueries({ queryKey: ["season_board"] }); qc.invalidateQueries({ queryKey: ["season_panels"] }); qc.invalidateQueries({ queryKey: ["season_mm"] });
       }
       const id = await createSession({
-        version_id: chosenRun.version.id, window_id: windowId, date, group_type: group, squad_id: group === "squad" ? squadId : null, swimmer_ids: chosen.map(s => s.id),
-        pool, course: POOLS.find(x => x[0] === pool)?.[1] ?? null, as_protocol: asWritten, tester: coach || null, notes: notes.trim() || null
+        version_id: chosenRun.version.id, window_id: windowId, date, group_type: group === "register" ? "swimmers" : group, squad_id: group === "squad" ? squadId : null, swimmer_ids: chosen.map(s => s.id),
+        pool, course: POOLS.find(x => x[0] === pool)?.[1] ?? null, as_protocol: asWritten, tester: coach || null,
+        notes: [chosenReg ? `From the register on ${regLabel(chosenReg)}` : "", notes.trim()].filter(Boolean).join(" · ") || null
       });
       logEvent(session?.user.id, club, "core_task", "mm_start", { protocol: chosenRun.protocol.code, swimmers: chosen.length });
       qc.invalidateQueries({ queryKey: ["mm_sessions"] });
@@ -113,7 +131,7 @@ export function StartRun() {
             ))}</ul>}
         {chosenRun && (
           <ul className="mm-levels">{chosenRun.version.levels.map(l => (
-            <li key={l.key}><strong>{l.label}</strong>{l.streams?.length ? <span className="dim"> · {l.streams.join(", ")}</span> : null}<br />{levelSummary(chosenRun.protocol, l)}</li>
+            <li key={l.key}><strong>{l.label}</strong>{l.streams?.length ? <span className="dim"> · {l.streams.join(", ")}</span> : null}<br />{levelSummary(chosenRun.protocol, l, chosenRun.version)}</li>
           ))}</ul>
         )}
       </section>
@@ -122,9 +140,10 @@ export function StartRun() {
       <section className="card">
         <h2>When and where</h2>
         <div className="field-pair">
-          <label>Date<input type="date" value={date} max={todayLocal().date} onChange={e => setDate(e.target.value || todayLocal().date)} /></label>
+          <label>Date<input type="date" value={date} max={todayLocal().date} disabled={!!chosenReg} onChange={e => setDate(e.target.value || todayLocal().date)} /></label>
           <label>Pool<select value={pool} onChange={e => setPool(e.target.value)}>{POOLS.map(([p, c]) => <option key={p} value={p}>{p} ({c === "SC" ? "short course" : "long course"})</option>)}</select></label>
         </div>
+        {chosenReg && <p className="hint">The date comes from the register you chose under <strong>Who</strong>.</p>}
         <p className="hint">Any date is fine. A swimmer's first result on this test and level becomes their baseline.</p>
         {win && <p className="hint">In the season plan: test window <strong>{win.name}</strong>{win.kind ? <> ({WINDOW_KIND[win.kind] ?? win.kind})</> : null}{win.season_title ? <> · {win.season_title}</> : null}.</p>}
         {!win && chosenRun && windows.data && <p className="hint">No test window in the season plan covers this date{runSquad ? " for this squad" : ""}. You'll be asked to add it when you start.</p>}
@@ -142,8 +161,8 @@ export function StartRun() {
 
       <section className="card">
         <h2>Who</h2>
-        <div className="seg seg-3">
-          {(([["club", "Whole club"], ["squad", "A squad"], ["swimmers", "Chosen swimmers"]] as [Group, string][]).filter(([g]) => !squadOnly || g === "squad")).map(([g, l]) => (
+        <div className={"seg " + (squadOnly ? "seg-2" : "seg-4")}>
+          {(([["club", "Whole club"], ["squad", "A squad"], ["register", "From a register"], ["swimmers", "Chosen swimmers"]] as [Group, string][]).filter(([g]) => !squadOnly || g === "squad" || g === "register")).map(([g, l]) => (
             <button key={g} type="button" className={"seg-btn" + (group === g ? " on" : "")} aria-pressed={group === g} onClick={() => setGroup(g)}>{l}</button>
           ))}
         </div>
@@ -152,6 +171,18 @@ export function StartRun() {
             <option value="">— choose squad —</option>
             {(squads.data ?? []).filter(s => !squadOnly || mySquads.has(s.id)).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select></label>
+        )}
+        {group === "register" && (
+          <>
+            <label>Register<select value={regKey} onChange={e => { const k = e.target.value; setRegKey(k); const r = registers.data?.find(x => x.key === k); if (r) setDate(r.date); }}>
+              <option value="">{registers.isLoading ? "Loading registers…" : registers.data?.length ? "— choose a register —" : "No registers in the last 3 weeks"}</option>
+              {(registers.data ?? []).filter(r => r.present.length).map(r => (
+                <option key={r.key} value={r.key}>{regLabel(r)} · {regSquads(r.present)} · {r.present.length} there</option>
+              ))}
+            </select></label>
+            {chosenReg && <p className="hint">Everyone marked In or Partial on this register: {chosen.length} swimmer{chosen.length === 1 ? "" : "s"}. Their results are saved against {fmtDate(chosenReg.date)}.</p>}
+            {registers.error && <LoadError e={registers.error} what="the registers" />}
+          </>
         )}
         {group === "swimmers" && (
           <div className="pick-box">
