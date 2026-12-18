@@ -189,11 +189,11 @@ function RegressionResult({ sw, event, sex, rows }: { sw: Sw; event: string; sex
 
 type Attempt = { meet_date: string; course: string; y: number; is_pb?: boolean | null; meet_name?: string | null };
 
-// All attempts, sortable, with a CSV of the same four columns plus PB (A-128).
+// All attempts, sortable, with a CSV of the same four columns (A-128); a PB is marked in the time, as on screen.
 function Attempts({ attempts, event, who }: { attempts: Attempt[]; event: string; who: string }) {
   const { sorted, sort, click } = useSort(attempts, { date: a => a.meet_date, course: a => a.course, time: a => a.y, meet: a => a.meet_name });
-  const csv = () => downloadCsv(`${who} ${event}`, ["Date", "Course", "Time", "PB", "Meet"],
-    sorted.map(a => [a.meet_date, a.course, secToTime(a.y), a.is_pb ? "PB" : "", a.meet_name ?? ""]));
+  const csv = () => downloadCsv(`${who} ${event}`, ["Date", "Course", "Time", "Meet"],
+    sorted.map(a => [a.meet_date, a.course, secToTime(a.y) + (a.is_pb ? " PB" : ""), a.meet_name ?? ""]));
   return (
     <>
       <section className="card">
