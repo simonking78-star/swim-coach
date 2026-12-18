@@ -32,7 +32,7 @@ export function ClubTerms({ club, editable, reviewer }: { club: string | null; e
         <div className="filter-fields">
           <div className="ff-search">
             <label htmlFor="ct-search">Search</label>
-            <input id="ct-search" type="search" placeholder="Search terms and meanings…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+            <input id="ct-search" data-shortcut="search" type="search" placeholder="Search terms and meanings…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
           </div>
           {types.length > 1 && (
             <div className="chip-row ff-chips" role="group" aria-label="Type">
@@ -46,7 +46,7 @@ export function ClubTerms({ club, editable, reviewer }: { club: string | null; e
       <section className="card">
         <div className="flex-row">
           <h2 className="card-title">Club terms {terms.data && <span className="dim">({list.length})</span>}</h2>
-          {editable && <button type="button" className="btn small primary" onClick={() => setEditing("new")}>+ New term</button>}
+          {editable && <button type="button" className="btn small primary" data-shortcut="new" onClick={() => setEditing("new")}>+ New term</button>}
         </div>
         <p className="hint">Shorthand coaches use in session plans, such as SFK or IMO. Every coach's plans are read with these meanings.</p>
         {terms.isLoading && <p className="dim">Loading…</p>}

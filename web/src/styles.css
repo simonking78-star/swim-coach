@@ -254,6 +254,13 @@ label.inline select { width: auto; flex: 1 1 auto; max-width: 280px; margin: 0; 
 /* ---------- Shared form bits ---------- */
 .hint { font-size: .85rem; color: var(--text-dim); margin: 10px 0 0; }
 .btn.wide { width: 100%; margin-top: 14px; }
+/* A-130 keyboard shortcuts */
+kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; background: var(--bg, #f4f6fa); font: 600 .85em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: center; color: var(--navy); }
+.kbd-list { margin: 4px 0 10px; display: grid; gap: 6px; }
+.kbd-list > div { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 10px; }
+.kbd-list dt, .kbd-list dd { margin: 0; }
+/* Shown only with a mouse and hover (desktop/laptop); phones and touch tablets don't see it. */
+@media not all and (pointer: fine) and (hover: hover) { .mouse-only { display: none !important; } }
 .card-title { font-size: 1.15rem; margin: 0 0 6px; }
 .field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .choice-set { border: 0; padding: 0; margin: 10px 0 0; min-width: 0; }

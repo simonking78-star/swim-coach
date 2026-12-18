@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { allowedItems, defaultLayout, PANELS, useHomeLayout, type HomeLayout, type LayoutItem } from "../home/layout";
 import { SECTIONS } from "../sections";
-import { isSharedDevice, readDensity, setDensity, type Density } from "../lib/device";
+import { isSharedDevice, readDensity, readShortcutsOn, setDensity, writeShortcutsOn, type Density } from "../lib/device";
 
 type ListKey = keyof HomeLayout;
 
@@ -157,6 +157,8 @@ function InstallHelp() {
 function ThisDevice() {
   const [density, setD] = useState<Density>(readDensity);
   const pick = (d: Density) => { setD(d); setDensity(d); };
+  const [keys, setKeys] = useState(readShortcutsOn);
+  const pickKeys = (on: boolean) => { setKeys(on); writeShortcutsOn(on); };
   return (
     <section className="card settings-card" aria-labelledby="dev-title">
       <h2 id="dev-title">This device</h2>
@@ -170,6 +172,15 @@ function ThisDevice() {
         </div>
       </fieldset>
       <p className="hint">Compact fits more on a desktop screen. Touch screens always use the larger size.</p>
+      <fieldset className="choice-set mouse-only">
+        <legend>Keyboard shortcuts</legend>
+        <div className="seg seg-2">
+          {([[true, "On"], [false, "Off"]] as [boolean, string][]).map(([on, l]) => (
+            <button key={l} type="button" className={"seg-btn" + (keys === on ? " on" : "")} aria-pressed={keys === on} onClick={() => pickKeys(on)}>{l}</button>
+          ))}
+        </div>
+      </fieldset>
+      <p className="hint mouse-only">With a keyboard: <kbd>/</kbd> search, <kbd>n</kbd> new, <kbd>?</kbd> the full list. Turn off if single keys get in the way of other tools.</p>
       {isSharedDevice() && <p className="hint">Signed in as a <strong>shared computer</strong>: you'll be signed out when the browser closes or after 15 minutes without use.</p>}
     </section>
   );

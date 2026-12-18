@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { sb } from "../lib/supabase";
@@ -11,6 +11,8 @@ import { logEvent } from "../lib/util";
 import { useClub } from "../club/ClubProvider";
 import { SendFeedback } from "./SendFeedback";
 import { AccountMenu } from "./AccountMenu";
+import { ShortcutHelp } from "./ShortcutHelp";
+import { useShortcuts } from "../lib/useShortcuts";
 import { IdleGuard } from "./IdleGuard";
 import { ClubPicker } from "../club/ClubPicker";
 import { readNavCollapsed, writeNavCollapsed } from "../lib/device";
@@ -21,6 +23,9 @@ export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [fbOpen, setFbOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const openKeys = useCallback(() => setKeysOpen(true), []);
+  useShortcuts(openKeys);
   const [collapsed, setCollapsed] = useState(readNavCollapsed);
   const { club } = useClub();
   const uid = session?.user.id;
@@ -73,7 +78,7 @@ export function Layout() {
         <div className="topbar-desk">
           <ClubPicker variant="topbar" />
           {pending > 0 && <span className="queued-badge" role="status">{pending === 1 ? "1 save queued" : `${pending} saves queued`}</span>}
-          <AccountMenu email={session?.user.email ?? ""} role={roleSummary(access)} onFeedback={() => setFbOpen(true)} onSignOut={signOut} />
+          <AccountMenu email={session?.user.email ?? ""} role={roleSummary(access)} onFeedback={() => setFbOpen(true)} onSignOut={signOut} onShortcuts={openKeys} />
         </div>
       </header>
 
@@ -128,6 +133,7 @@ export function Layout() {
         </main>
         {isDev && <button type="button" className="sugg-fab" onClick={() => setFbOpen(true)} aria-label="Suggestions"><span aria-hidden="true">💡</span><span className="sugg-fab-label">Suggestions</span></button>}
         <SendFeedback open={fbOpen} onClose={() => setFbOpen(false)} />
+        <ShortcutHelp open={keysOpen} onClose={() => setKeysOpen(false)} />
       </div>
     </div>
   );

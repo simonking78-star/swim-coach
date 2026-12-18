@@ -116,7 +116,7 @@ export function Library() {
         <div><h1>Protocol library</h1><p className="dim">Each protocol is fixed: coaches choose only the level. Changes are made as a new version.</p></div>
         <ClubPicker />
       </div>
-      {canPublish && !adding && <button className="btn primary" onClick={() => setAdding(true)}>New protocol</button>}
+      {canPublish && !adding && <button className="btn primary" data-shortcut="new" onClick={() => setAdding(true)}>New protocol</button>}
       {adding && <NewProtocol club={club!} onDone={() => setAdding(false)} />}
       {q.isLoading ? <p className="dim">Loading…</p>
         : q.error ? <p className="msg error">{(q.error as Error).message}</p>

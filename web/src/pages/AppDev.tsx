@@ -129,7 +129,7 @@ export function AppDev() {
           </div>
         </div>
         <label htmlFor="ad-q">Search</label>
-        <input id="ad-q" type="search" placeholder="Title, ID or notes" value={q} onChange={e => setQ(e.target.value)} />
+        <input id="ad-q" data-shortcut="search" type="search" placeholder="Title, ID or notes" value={q} onChange={e => setQ(e.target.value)} />
         <label className="inline gap-top"><input type="checkbox" checked={gateOnly} onChange={e => setGateOnly(e.target.checked)} /> Gate actions only</label>
         <button type="button" className="btn primary wide" aria-expanded={adding} onClick={() => setAdding(a => !a)}>{adding ? "Close" : "+ Add action"}</button>
         {adding && tasks.data && (

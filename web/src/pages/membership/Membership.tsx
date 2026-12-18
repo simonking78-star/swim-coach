@@ -95,7 +95,7 @@ function AccountsTab({ club, edit, onOpen }: { club: string; edit: boolean; onOp
       loading={q.isLoading} error={!!q.error} empty="No accounts match." csvName={edit ? `accounts-${club}` : undefined}
       toolbar={<>
         <label className="inline-check"><input type="checkbox" checked={showResigned} onChange={e => setShowResigned(e.target.checked)} /> Show resigned</label>
-        {edit && <button type="button" className="btn small primary" onClick={() => onOpen("new")}>+ New account</button>}
+        {edit && <button type="button" className="btn small primary" data-shortcut="new" onClick={() => onOpen("new")}>+ New account</button>}
       </>} />
   );
 }

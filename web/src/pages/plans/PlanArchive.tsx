@@ -75,7 +75,7 @@ export function PlanArchive() {
           <h1><span aria-hidden="true">🗂️</span> Plan archive</h1>
           <p className="dim">Every session plan, newest first — filter by squad, month and author</p>
         </div>
-        {canEdit(level) && <Link className="btn primary" to="/sessions/new">+ New plan</Link>}
+        {canEdit(level) && <Link className="btn primary" to="/sessions/new" data-shortcut="new">+ New plan</Link>}
       </div>
       {LEVEL_NOTE[level] && <p className="notice">{LEVEL_NOTE[level]}</p>}
 
@@ -109,7 +109,7 @@ export function PlanArchive() {
             </div>
             <div>
               <label htmlFor="pa-search">Search</label>
-              <input id="pa-search" type="search" placeholder="Title, focus, coach or anything in the plan…" autoComplete="off" value={f.q} onChange={e => set("q", e.target.value)} />
+              <input id="pa-search" data-shortcut="search" type="search" placeholder="Title, focus, coach or anything in the plan…" autoComplete="off" value={f.q} onChange={e => set("q", e.target.value)} />
             </div>
           </div>
         </div>

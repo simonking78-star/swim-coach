@@ -66,7 +66,7 @@ export default function Regression() {
         ) : (
           <div className="search-box">
             <label htmlFor="reg-search">Swimmer</label>
-            <input id="reg-search" type="search" autoComplete="off" placeholder={swimmers.isLoading ? "Loading swimmers…" : "Start typing a name…"} value={q} onChange={e => setQ(e.target.value)} />
+            <input id="reg-search" data-shortcut="search" type="search" autoComplete="off" placeholder={swimmers.isLoading ? "Loading swimmers…" : "Start typing a name…"} value={q} onChange={e => setQ(e.target.value)} />
             {t && (
               <ul className="search-results">
                 {hits.length === 0 && <li className="dim">No matches</li>}

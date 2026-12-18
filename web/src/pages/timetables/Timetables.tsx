@@ -56,7 +56,7 @@ export function Timetables() {
           <h1><span aria-hidden="true">🕒</span> Timetables</h1>
           <p className="dim">Each squad's week, and the timetables behind it</p>
         </div>
-        {canEdit(level) && tab === "list" && <Link className="btn primary" to="/timetables/new">+ Add timetable</Link>}
+        {canEdit(level) && tab === "list" && <Link className="btn primary" to="/timetables/new" data-shortcut="new">+ Add timetable</Link>}
       </div>
       {LEVEL_NOTE[level] && <p className="notice">{LEVEL_NOTE[level]}</p>}
       <ClubPicker />

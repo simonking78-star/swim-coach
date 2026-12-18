@@ -54,7 +54,7 @@ export function Drills() {
           <h1><span aria-hidden="true">🧩</span> Drills &amp; Skills</h1>
           <p className="dim">The club's drills, skills and shorthand{editable && tab === "drills" ? " — select drills to attach them to a session plan" : ""}</p>
         </div>
-        {editable && tab === "drills" && <button type="button" className="btn primary" onClick={() => setEditing("new")}>+ New drill / skill</button>}
+        {editable && tab === "drills" && <button type="button" className="btn primary" data-shortcut="new" onClick={() => setEditing("new")}>+ New drill / skill</button>}
       </div>
       {LEVEL_NOTE[level] && <p className="notice">{LEVEL_NOTE[level]}</p>}
       {reviewer.data === true && !!queue.data?.length && (
@@ -71,7 +71,7 @@ export function Drills() {
         <div className="filter-fields">
         <div className="ff-search">
           <label htmlFor="dl-search">Search</label>
-          <input id="dl-search" type="search" placeholder="Search drills, pseudonyms…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+          <input id="dl-search" data-shortcut="search" type="search" placeholder="Search drills, pseudonyms…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
         </div>
         <div className="chip-row ff-chips" role="group" aria-label="Stroke">
           {[null, ...strokes].map(s => (
