@@ -46,3 +46,8 @@ export function useMinWidth(px: number): boolean {
   }, [query]);
   return on;
 }
+
+const SHORTCUTS_KEY = "ct.shortcutsOff";
+/** Single-key keyboard shortcuts (A-130). On unless turned off on this device (WCAG 2.1.4). */
+export const readShortcutsOn = () => read(SHORTCUTS_KEY) !== "1";
+export const writeShortcutsOn = (on: boolean) => write(SHORTCUTS_KEY, on ? null : "1");

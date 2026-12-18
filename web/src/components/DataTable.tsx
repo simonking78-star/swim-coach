@@ -126,7 +126,7 @@ export function DataTable<T>({ storageKey, title, columns, rows, rowKey, onRowCl
 
       <div className="dt-search">
         <label className="sr-only" htmlFor={storageKey + "-q"}>Search the table</label>
-        <input id={storageKey + "-q"} type="search" placeholder="Search…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+        <input id={storageKey + "-q"} data-shortcut="search" type="search" placeholder="Search…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
       </div>
 
       {chooser && (

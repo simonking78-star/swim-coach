@@ -6,8 +6,8 @@ import { isSharedDevice } from "../lib/device";
  * Desktop account menu (A-118): who is signed in, Settings, Send feedback,
  * and Sign out. A simple disclosure (button + list), closed by Escape, an outside click or navigating.
  */
-export function AccountMenu({ email, role, onFeedback, onSignOut }: {
-  email: string; role: string; onFeedback: () => void; onSignOut: () => void;
+export function AccountMenu({ email, role, onFeedback, onSignOut, onShortcuts }: {
+  email: string; role: string; onFeedback: () => void; onSignOut: () => void; onShortcuts: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -43,6 +43,7 @@ export function AccountMenu({ email, role, onFeedback, onSignOut }: {
           </div>
           <ul>
             <li><Link to="/settings" className="acct-item"><span aria-hidden="true">🔧</span>Settings</Link></li>
+            <li><button type="button" className="acct-item" onClick={() => { setOpen(false); onShortcuts(); }}><span aria-hidden="true">⌨️</span>Keyboard shortcuts</button></li>
             <li><button type="button" className="acct-item" onClick={() => { setOpen(false); onFeedback(); }}><span aria-hidden="true">💬</span>Send feedback</button></li>
             <li className="acct-sep"><button type="button" className="acct-item" onClick={onSignOut}><span aria-hidden="true">⎋</span>Sign out</button></li>
           </ul>

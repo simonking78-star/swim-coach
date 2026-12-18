@@ -159,7 +159,7 @@ function SwimmerSearch({ swimmers, loading, onPick }: { swimmers: SwimmerLite[];
   return (
     <div className="search-box">
       <label htmlFor="fb-search">Find a swimmer</label>
-      <input id="fb-search" type="search" placeholder={loading ? "Loading swimmers…" : "Start typing a name…"} autoComplete="off"
+      <input id="fb-search" data-shortcut="search" type="search" placeholder={loading ? "Loading swimmers…" : "Start typing a name…"} autoComplete="off"
         value={q} onChange={e => setQ(e.target.value)} aria-controls={t ? "fb-search-results" : undefined} />
       {t && (
         <ul className="search-results" id="fb-search-results">

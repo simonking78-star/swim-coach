@@ -91,7 +91,7 @@ export function PlanList() {
         </div>
         <div className="btn-row">
           <Link className="btn" to="/sessions/archive">🗂️ Archive</Link>
-          {canEdit(level) && <Link className="btn primary" to="/sessions/new">+ New plan</Link>}
+          {canEdit(level) && <Link className="btn primary" to="/sessions/new" data-shortcut="new">+ New plan</Link>}
         </div>
       </div>
       {LEVEL_NOTE[level] && <p className="notice">{LEVEL_NOTE[level]}</p>}
@@ -118,7 +118,7 @@ export function PlanList() {
         </div>
         <div className="ff-search">
           <label htmlFor="pl-search">Search</label>
-          <input id="pl-search" type="search" placeholder="Search plans by title or tag…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+          <input id="pl-search" data-shortcut="search" type="search" placeholder="Search plans by title or tag…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
         </div>
         </div>
       </section>

@@ -93,7 +93,7 @@ export function Swimmers() {
         <div className="filter-fields">
         <div className="ff-search">
           <label htmlFor="ro-search">Search by name</label>
-          <input id="ro-search" type="search" placeholder="Type a name…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+          <input id="ro-search" data-shortcut="search" type="search" placeholder="Type a name…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
         </div>
         <div className="field-pair">
           <div>

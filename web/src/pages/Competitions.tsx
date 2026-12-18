@@ -67,7 +67,7 @@ export function Competitions() {
         <div className="filter-fields">
         <div className="ff-search">
           <label htmlFor="cp-search">Search</label>
-          <input id="cp-search" type="search" placeholder="Search meets by name or town" value={search} onChange={e => setSearch(e.target.value)} />
+          <input id="cp-search" data-shortcut="search" type="search" placeholder="Search meets by name or town" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <div className="field-pair">
           <div><label htmlFor="cp-course">Course</label>
