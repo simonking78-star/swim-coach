@@ -38,6 +38,7 @@ export function DrillEditModal({ drill, club, onClose, initialName, initialStrok
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [touched, setTouched] = useState(false);
   const library = useDrills(club);
   const strokeOptions = useMemo(() => [...new Set([...(library.data ?? []).map(x => x.stroke).filter((s): s is string => !!s),
     "Frontcrawl", "Backstroke", "Breaststroke", "Butterfly", "Turn - Frontcrawl", "Turn - Backstroke", "Turn - Breaststroke", "Turn - Butterfly", "Dive", "Underwater", "Transition"])].sort(), [library.data]);
@@ -51,7 +52,7 @@ export function DrillEditModal({ drill, club, onClose, initialName, initialStrok
     }).catch(e => { console.error(e); setTargetsReady(true); });
   }, [drill]);
 
-  const set = (k: keyof Omit<DrillDraft, "targets" | "kind">) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setD(x => ({ ...x, [k]: e.target.value }));
+  const set = (k: keyof Omit<DrillDraft, "targets" | "kind">) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setTouched(true); setD(x => ({ ...x, [k]: e.target.value })); };
   const refresh = () => {
     ["drills_full", "drills", "vocab_terms", "vocab_review"].forEach(k => qc.invalidateQueries({ queryKey: [k, club] }));
     qc.invalidateQueries({ queryKey: ["term_targets"] });
@@ -65,6 +66,7 @@ export function DrillEditModal({ drill, club, onClose, initialName, initialStrok
     try {
       const id = await saveDrill(club, drill, d, { coach, reviewer: reviewer.data === true });
       refresh();
+      setTouched(false);
       setMsg({ text: "Saved to Drills & Skills." });
       onSaved?.({ id, drill_name: d.name.trim(), stroke: d.stroke.trim() || null });
       setTimeout(onClose, 450);
@@ -86,10 +88,10 @@ export function DrillEditModal({ drill, club, onClose, initialName, initialStrok
   );
 
   return (
-    <Modal open onClose={onClose} title={drill ? "Edit drill / skill" : "New drill / skill"}>
+    <Modal open onClose={onClose} title={drill ? "Edit drill / skill" : "New drill / skill"} variant="drawer" dirty={touched && !busy}>
       <div className="seg seg-2" role="group" aria-label="Drill or skill">
-        <button type="button" className={"seg-btn" + (d.kind === "drill" ? " on" : "")} aria-pressed={d.kind === "drill"} onClick={() => setD(x => ({ ...x, kind: "drill" }))}>Drill</button>
-        <button type="button" className={"seg-btn" + (d.kind === "skill" ? " on" : "")} aria-pressed={d.kind === "skill"} onClick={() => setD(x => ({ ...x, kind: "skill" }))}>Skill</button>
+        <button type="button" className={"seg-btn" + (d.kind === "drill" ? " on" : "")} aria-pressed={d.kind === "drill"} onClick={() => { setTouched(true); setD(x => ({ ...x, kind: "drill" })); }}>Drill</button>
+        <button type="button" className={"seg-btn" + (d.kind === "skill" ? " on" : "")} aria-pressed={d.kind === "skill"} onClick={() => { setTouched(true); setD(x => ({ ...x, kind: "skill" })); }}>Skill</button>
       </div>
       <label htmlFor="de-stroke">Stroke / skill area</label>
       <input id="de-stroke" type="text" list="de-stroke-list" autoComplete="off" value={d.stroke} placeholder="e.g. Frontcrawl, Turn - Backstroke" onChange={set("stroke")} />
@@ -106,10 +108,14 @@ export function DrillEditModal({ drill, club, onClose, initialName, initialStrok
 
       <details open className="peri">
         <summary>What it develops</summary>
-        {targetsReady ? <TargetPicker value={d.targets} onChange={targets => setD(x => ({ ...x, targets }))} disabled={busy} /> : <p className="dim">Loading…</p>}
+        {targetsReady ? <TargetPicker value={d.targets} onChange={targets => { setTouched(true); setD(x => ({ ...x, targets })); }} disabled={busy} /> : <p className="dim">Loading…</p>}
       </details>
 
-      <button type="button" className="btn primary wide" onClick={save} disabled={busy || !targetsReady}>{busy ? "Saving…" : "Save"}</button>
+      {/* Save stays in view at the foot of the drawer on desktop (styles: .modal-save). */}
+      <div className="modal-save">
+        <button type="button" className="btn primary wide" onClick={save} disabled={busy || !targetsReady}>{busy ? "Saving…" : "Save"}</button>
+        {msg && <p className={"msg" + (msg.error ? " error" : "")} role={msg.error ? "alert" : "status"}>{msg.text}</p>}
+      </div>
       {drill && !confirmDel && <button type="button" className="btn wide danger-outline" onClick={() => setConfirmDel(true)} disabled={busy}>Remove from the library</button>}
       {drill && confirmDel && (
         <div className="confirm-box" role="alert">
@@ -120,7 +126,6 @@ export function DrillEditModal({ drill, club, onClose, initialName, initialStrok
           </div>
         </div>
       )}
-      {msg && <p className={"msg" + (msg.error ? " error" : "")} role={msg.error ? "alert" : "status"}>{msg.text}</p>}
     </Modal>
   );
 }

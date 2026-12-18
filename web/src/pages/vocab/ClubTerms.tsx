@@ -95,7 +95,8 @@ export function TermEditModal({ club, term, reviewer, onClose }: { club: string;
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
-  const set = (k: keyof typeof d) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setD(x => ({ ...x, [k]: e.target.value }));
+  const [touched, setTouched] = useState(false);
+  const set = (k: keyof typeof d) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => { setTouched(true); setD(x => ({ ...x, [k]: e.target.value })); };
   const refresh = () => { ["vocab_terms", "vocab_review", "drills_full"].forEach(k => qc.invalidateQueries({ queryKey: [k, club] })); qc.invalidateQueries({ queryKey: ["term_targets"] }); };
 
   const save = async () => {
@@ -107,6 +108,7 @@ export function TermEditModal({ club, term, reviewer, onClose }: { club: string;
       const saved = await saveTerm(club, term?.id ?? null, { ...d, details: {} }, { reviewer, coach });
       await saveTermTargets(saved.id, targets);
       refresh();
+      setTouched(false);
       setMsg({ text: "Saved." });
       setTimeout(onClose, 450);
     } catch (e) { console.error(e); setMsg({ text: "Save failed — " + ((e as Error).message || "please try again."), error: true }); }
@@ -120,7 +122,7 @@ export function TermEditModal({ club, term, reviewer, onClose }: { club: string;
   };
 
   return (
-    <Modal open onClose={onClose} title={term ? "Edit club term" : "New club term"}>
+    <Modal open onClose={onClose} title={term ? "Edit club term" : "New club term"} variant="drawer" dirty={touched && !busy}>
       <label htmlFor="te-term">Term, as coaches write it</label>
       <input id="te-term" type="text" value={d.term} placeholder="e.g. SFK" onChange={set("term")} />
       <label htmlFor="te-full">In full <span className="dim">(optional)</span></label>
@@ -136,9 +138,13 @@ export function TermEditModal({ club, term, reviewer, onClose }: { club: string;
       <input id="te-aliases" type="text" value={d.aliases} placeholder="e.g. S/F/K, str fly kick" onChange={set("aliases")} />
       <details className="peri">
         <summary>What it develops <span className="dim">(optional)</span></summary>
-        {term && tt.isLoading ? <p className="dim">Loading…</p> : <TargetPicker value={targets} onChange={setTargets} disabled={busy} />}
+        {term && tt.isLoading ? <p className="dim">Loading…</p> : <TargetPicker value={targets} onChange={t => { setTouched(true); setTargets(t); }} disabled={busy} />}
       </details>
-      <button type="button" className="btn primary wide" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+      {/* Save stays in view at the foot of the drawer on desktop (styles: .modal-save). */}
+      <div className="modal-save">
+        <button type="button" className="btn primary wide" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+        {msg && <p className={"msg" + (msg.error ? " error" : "")} role={msg.error ? "alert" : "status"}>{msg.text}</p>}
+      </div>
       {term && !confirmDel && <button type="button" className="btn wide danger-outline" onClick={() => setConfirmDel(true)} disabled={busy}>Remove from the club's terms</button>}
       {term && confirmDel && (
         <div className="confirm-box" role="alert">
@@ -149,7 +155,6 @@ export function TermEditModal({ club, term, reviewer, onClose }: { club: string;
           </div>
         </div>
       )}
-      {msg && <p className={"msg" + (msg.error ? " error" : "")} role={msg.error ? "alert" : "status"}>{msg.text}</p>}
     </Modal>
   );
 }

@@ -73,7 +73,7 @@ export function WindowsEditor({ open, onClose, kind, seasonId, club, squads, win
   });
 
   return (
-    <Modal open={open} onClose={onClose} title={label} wide>
+    <Modal open={open} onClose={onClose} title={label} wide variant="drawer">
       {list.length ? (
         <ul className="pl-list">
           {list.map(w => (
@@ -207,7 +207,7 @@ export function EventsEditor({ open, onClose, seasonId, squads, events, focusId,
     return { ...d, squad_ids: cur.size ? [...cur] : null };
   });
   return (
-    <Modal open={open} onClose={onClose} title="Club events" wide>
+    <Modal open={open} onClose={onClose} title="Club events" wide variant="drawer">
       {events.length ? (
         <ul className="pl-list">
           {events.map(e => (
@@ -288,7 +288,7 @@ export function RegistrationsEditor({ open, onClose, comps, compId, clubId, squa
   const count = (s: string) => shown.filter(r => r.status === s).length;
   const sqName = (id: string | null) => squads.find(s => s.id === id)?.name ?? "No squad";
   return (
-    <Modal open={open} onClose={onClose} title="Competition registrations" wide>
+    <Modal open={open} onClose={onClose} title="Competition registrations" wide variant="drawer">
       <div className="field-pair">
         <div>
           <label htmlFor="rg-comp">Competition</label>
