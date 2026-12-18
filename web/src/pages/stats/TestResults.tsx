@@ -14,6 +14,8 @@ import {
 import { sessionPdf } from "../../lib/testPdf";
 import { fmtDate, fmtDdMm } from "../../lib/util";
 import { StatsBack } from "./StatsHub";
+import { downloadCsv } from "../../lib/csv";
+import { SortTh, useSort } from "../../lib/useSort";
 
 // Statistics → Legacy test sets: the Test & Assess archive (THR-00), kept
 // read-only after the move to Metrics & Measures. Per swimmer, every test on a
@@ -124,7 +126,7 @@ function SwimmerView({ all, bySwimmer, nameOf, swimmerId, setSwimmerId, change, 
       {mine.length > 1 && (
         <section className="card chart-card">
           <h2>Score over time</h2>
-          <div style={{ height: 240 }}>
+          <div className="chart-h" style={{ height: 240, "--h": "240px" } as React.CSSProperties}>
             <Line data={{
               labels: mine.map(r => fmtDdMm(r.session_date ?? "")),
               datasets: [{ label: "Score", data: mine.map(r => r.score), borderColor: C.a, backgroundColor: C.a, tension: 0, pointRadius: 4 }]
@@ -183,11 +185,35 @@ function SessionView({ sessions, sessionId, setSession, all, nameOf, change, lea
         <div className="stat"><span className="stat-label">Improved</span><span className="stat-value">{compared ? `${improved}/${compared}` : "–"}</span><span className="stat-note">vs their previous test</span></div>
         <div className="stat"><span className="stat-label">Full sets</span><span className="stat-value">{rows.filter(r => r.reps_total && r.reps_done === r.reps_total).length}</span><span className="stat-note">every rep completed</span></div>
       </div>
-      <div className="table-wrap card" style={{ marginTop: 14 }}>
+      <SessionTable s={s} ordered={ordered} nameOf={nameOf} change={change} lead={lead} roundCell={roundCell} />
+      {lead && <p className="hint">Ranks and the ranked PDF are shown to the head coach, club admin and superadmin only.</p>}
+    </>
+  );
+}
+
+// Session table with sortable columns and a CSV of exactly the columns shown (A-128).
+// Rank is only a column (and only in the CSV) when the user may see ranks.
+function SessionTable({ s, ordered, nameOf, change, lead, roundCell }: {
+  s: TestSession; ordered: (TestResult & { rank?: number | null })[]; nameOf: NameMap; change: (r: TestResult) => number | null; lead: boolean;
+  roundCell: (r: TestResult, key: string) => string;
+}) {
+  const getters: Record<string, (r: TestResult & { rank?: number | null }) => string | number | null | undefined> = {
+    rank: r => r.rank, name: r => nameOf.get(r.swimmer_id)?.full_name, squad: r => nameOf.get(r.swimmer_id)?.squad,
+    age: r => r.age, level: r => r.level, score: r => r.score, change: r => change(r)
+  };
+  const { sorted, sort, click } = useSort(ordered, getters);
+  const csv = () => downloadCsv(`${s.template_name} ${s.session_date}`,
+    [...(lead ? ["Rank"] : []), "Swimmer", "Squad", "Age", "Level", ...s.model.rounds.map(k => k.name), "Score", "Change"],
+    sorted.map(r => [...(lead ? [r.rank] : []), nameOf.get(r.swimmer_id)?.full_name ?? "", nameOf.get(r.swimmer_id)?.squad ?? "", r.age, r.level,
+      ...s.model.rounds.map(k => roundCell(r, k.key)), r.score, change(r)]));
+  return (
+    <>
+      <div className="table-tools"><button type="button" className="btn small" onClick={csv} disabled={!sorted.length}>Export CSV</button></div>
+      <div className="table-wrap card">
         <table className="data">
-          <thead><tr>{lead && <th className="num">Rank</th>}<th>Swimmer</th><th>Squad</th><th className="num">Age</th><th className="num">Level</th>
-            {s.model.rounds.map(r => <th key={r.key} className="num">{r.name}</th>)}<th className="num">Score</th><th className="num">Change</th></tr></thead>
-          <tbody>{ordered.map(r => { const c = change(r); const n = nameOf.get(r.swimmer_id); return (
+          <thead><tr>{lead && <SortTh k="rank" sort={sort} onSort={click} className="num">Rank</SortTh>}<SortTh k="name" sort={sort} onSort={click}>Swimmer</SortTh><SortTh k="squad" sort={sort} onSort={click}>Squad</SortTh><SortTh k="age" sort={sort} onSort={click} className="num">Age</SortTh><SortTh k="level" sort={sort} onSort={click} className="num">Level</SortTh>
+            {s.model.rounds.map(r => <th key={r.key} className="num">{r.name}</th>)}<SortTh k="score" sort={sort} onSort={click} className="num">Score</SortTh><SortTh k="change" sort={sort} onSort={click} className="num">Change</SortTh></tr></thead>
+          <tbody>{sorted.map(r => { const c = change(r); const n = nameOf.get(r.swimmer_id); return (
             <tr key={r.swimmer_id}>{lead && <td className="num">{r.rank ?? "–"}</td>}<th scope="row">{n?.full_name ?? "…"}</th><td>{n?.squad ?? "–"}</td>
               <td className="num">{r.age ?? "–"}</td><td className="num">{r.level ?? "–"}</td>
               {s.model.rounds.map(k => <td key={k.key} className="num">{roundCell(r, k.key)}</td>)}
@@ -196,7 +222,6 @@ function SessionView({ sessions, sessionId, setSession, all, nameOf, change, lea
           ); })}</tbody>
         </table>
       </div>
-      {lead && <p className="hint">Ranks and the ranked PDF are shown to the head coach, club admin and superadmin only.</p>}
     </>
   );
 }

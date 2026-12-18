@@ -7,6 +7,8 @@ import { ClubPicker } from "../../club/ClubPicker";
 import { isHeadCoachUp } from "../../lib/access";
 import { fmtDate } from "../../lib/util";
 import { secToTime } from "../../lib/results";
+import { downloadCsv } from "../../lib/csv";
+import { SortTh, useSort } from "../../lib/useSort";
 import {
   LABELS, LABEL_KEY, LABEL_MEANING, LABEL_SHORT, W, champYear, computeStanding, loadInputs, loadTimes, pickYear, standingMissing,
   type Person, type Standing
@@ -168,17 +170,28 @@ function Card({ p }: { p: Person }) {
   );
 }
 
+const tagText = (p: Person) => [p.compete && "Needs to compete", p.testNeeded && "Test needed"].filter(Boolean).join("; ");
+
 function Ranked({ rows }: { rows: Person[] }) {
+  // Desktop table: sortable headers and a CSV of the columns shown (A-128). Phone cards keep the ranked order.
+  const { sorted, sort, click } = useSort(rows, {
+    rank: p => p.rank, name: p => p.name, age: p => p.age, squad: p => p.squad, points: p => p.points, events: p => p.bestN,
+    best: p => p.best, other: p => p.other, test: p => p.testing ?? 0, train: p => p.training, criteria: p => LABEL_SHORT[p.label]
+  });
+  const csv = () => downloadCsv("Squad Standing", ["Rank", "Swimmer", "Age", "Squad", "Points", "Events", "Best", "Other", "Test", "Train", "Criteria", "Reason", "Tags"],
+    sorted.map(p => [p.rank, p.name, p.age, p.squad, p.points, p.bestN, p.best, p.other, p.testing ?? 0, p.training, LABEL_SHORT[p.label], p.why ?? "", tagText(p)]));
+  const th = (k: string, label: string, num = false) => <SortTh k={k} sort={sort} onSort={click} className={num ? "num" : undefined}>{label}</SortTh>;
   return (
     <>
+      <div className="table-tools ap-wide"><button type="button" className="btn small" onClick={csv} disabled={!sorted.length}>Export CSV</button></div>
       <div className="table-wrap card ap-wide">
         <table className="data ss-table">
           <thead><tr>
-            <th className="num">Rank</th><th>Swimmer</th><th className="num">Age</th><th>Squad</th><th className="num">Points</th>
-            <th className="num">Events</th><th className="num">Best</th><th className="num">Other</th><th className="num">Test</th><th className="num">Train</th>
-            <th>Criteria</th><th>Reason</th><th>Tags</th>
+            {th("rank", "Rank", true)}{th("name", "Swimmer")}{th("age", "Age", true)}{th("squad", "Squad")}{th("points", "Points", true)}
+            {th("events", "Events", true)}{th("best", "Best", true)}{th("other", "Other", true)}{th("test", "Test", true)}{th("train", "Train", true)}
+            {th("criteria", "Criteria")}<th>Reason</th><th>Tags</th>
           </tr></thead>
-          <tbody>{rows.map(p => (
+          <tbody>{sorted.map(p => (
             <tr key={p.id}>
               <td className="num"><strong>{p.rank}</strong></td>
               <th scope="row"><Link to={`/swimmers/${p.id}`}>{p.name}</Link></th>

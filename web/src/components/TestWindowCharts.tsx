@@ -56,7 +56,7 @@ export function WindowChart({ rows }: { rows: WindowRow[] }) {
   const w = Math.max(320, sorted.length * 26);
   return (
     <div className="chart-scroll" style={{ overflowX: "auto" }}>
-      <div style={{ height: 340, minWidth: w }}><Chart type="bar" data={data} options={options} aria-label="Points per age year for each swimmer, grouped by age, with the at-age benchmark" role="img" /></div>
+      <div className="chart-h" style={{ height: 340, "--h": "340px", minWidth: w } as React.CSSProperties}><Chart type="bar" data={data} options={options} aria-label="Points per age year for each swimmer, grouped by age, with the at-age benchmark" role="img" /></div>
     </div>
   );
 }
@@ -120,7 +120,7 @@ export function GapWindowChart({ rows, variants, target }: { rows: GapRow[]; var
   const w = Math.max(320, sorted.length * 40);
   return (
     <div className="chart-scroll" style={{ overflowX: "auto" }}>
-      <div style={{ height: 340, minWidth: w }}><Chart type="bar" data={data} options={options} role="img"
+      <div className="chart-h" style={{ height: 340, "--h": "340px", minWidth: w } as React.CSSProperties}><Chart type="bar" data={data} options={options} role="img"
         aria-label={"Times with and without fins for each swimmer, with the gap and the target gap: " + sorted.map(r => `${r.full_name} gap ${fmtSecs(r.gap)}`).join(", ")} /></div>
     </div>
   );

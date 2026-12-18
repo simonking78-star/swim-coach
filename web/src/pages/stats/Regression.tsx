@@ -11,6 +11,8 @@ import { secToTime } from "../../lib/results";
 import { LAST_STANDARD_YEAR, forecastCrossing, projection, steppedStandard, toPoints, trend, trendFlags, type RegRow } from "../../lib/regression";
 import { fmtDate } from "../../lib/util";
 import { StatsBack } from "./StatsHub";
+import { downloadCsv } from "../../lib/csv";
+import { SortTh, useSort } from "../../lib/useSort";
 import { clubIdOf, SWIMMER_SQUAD, flatSquad } from "../../lib/clubs";
 
 interface Sw { id: string; full_name: string; squad: string | null; date_of_birth: string | null; gender: string | null; }
@@ -180,13 +182,30 @@ function RegressionResult({ sw, event, sex, rows }: { sw: Sw; event: string; sex
           </ul>
         )}
       </section>
+      <Attempts attempts={attempts} event={event} who={sw.full_name} />
+    </>
+  );
+}
+
+type Attempt = { meet_date: string; course: string; y: number; is_pb?: boolean | null; meet_name?: string | null };
+
+// All attempts, sortable, with a CSV of the same four columns plus PB (A-128).
+function Attempts({ attempts, event, who }: { attempts: Attempt[]; event: string; who: string }) {
+  const { sorted, sort, click } = useSort(attempts, { date: a => a.meet_date, course: a => a.course, time: a => a.y, meet: a => a.meet_name });
+  const csv = () => downloadCsv(`${who} ${event}`, ["Date", "Course", "Time", "PB", "Meet"],
+    sorted.map(a => [a.meet_date, a.course, secToTime(a.y), a.is_pb ? "PB" : "", a.meet_name ?? ""]));
+  return (
+    <>
       <section className="card">
-        <h2 className="card-title">All attempts — {event} <span className="dim">({attempts.length})</span></h2>
+        <div className="card-head top">
+          <h2 className="card-title">All attempts — {event} <span className="dim">({attempts.length})</span></h2>
+          <button type="button" className="btn small" onClick={csv} disabled={!sorted.length}>Export CSV</button>
+        </div>
         <div className="table-wrap">
           <table className="data">
-            <thead><tr><th scope="col">Date</th><th scope="col">Course</th><th scope="col">Time</th><th scope="col">Meet</th></tr></thead>
+            <thead><tr><SortTh k="date" sort={sort} onSort={click}>Date</SortTh><SortTh k="course" sort={sort} onSort={click}>Course</SortTh><SortTh k="time" sort={sort} onSort={click}>Time</SortTh><SortTh k="meet" sort={sort} onSort={click}>Meet</SortTh></tr></thead>
             <tbody>
-              {attempts.map((a, i) => (
+              {sorted.map((a, i) => (
                 <tr key={i}>
                   <td className="nowrap">{fmtDate(a.meet_date)}</td>
                   <td><span className={"course " + a.course}>{a.course}</span></td>

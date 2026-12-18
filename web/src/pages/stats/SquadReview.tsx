@@ -9,6 +9,7 @@ import {
 } from "../../lib/squadReview";
 import { fmtDate, todayLocal } from "../../lib/util";
 import { StatsBack } from "./StatsHub";
+import { SortTh, useSort } from "../../lib/useSort";
 
 export default function SquadReview() {
   const { club } = useClub();
@@ -141,6 +142,11 @@ function BySquad({ rows, month, metricKey, club }: { rows: ReviewRow[]; month: s
   const m = metric(metricKey), pk = prevKey(month);
   const all = rows.filter(r => r.mk === month);
   const shown = all.filter(hasData).sort((a, b) => a.squad_name.localeCompare(b.squad_name));
+  // Sortable summary (A-128): reorders squads only; no "above/below" labels.
+  const { sorted, sort, click } = useSort(shown, {
+    squad: r => r.squad_name, att: r => r.attendance_pct, hours: r => r.hours_trained, pbs: r => r.pbs,
+    gain: r => r.median_improvement_pct, skill: r => r.skill_score, fb: r => r.feedback_entries
+  });
   if (!shown.length) return <section className="card"><p className="dim">Nothing recorded for any squad in {monthLabel(month)}.</p></section>;
   const prev = (r: ReviewRow) => rows.find(x => x.squad_id === r.squad_id && x.mk === pk);
   const chartRows = shown.filter(r => r[m.k] != null);
@@ -169,9 +175,9 @@ function BySquad({ rows, month, metricKey, club }: { rows: ReviewRow[]; month: s
         <p className="dim small">Arrows compare with {monthLabel(pk)}</p>
         <div className="table-wrap">
           <table className="data review">
-            <thead><tr><th scope="col">Squad</th><th scope="col" className="num">Attend.</th><th scope="col" className="num">Hours</th><th scope="col" className="num">PBs</th><th scope="col" className="num">Time gain</th><th scope="col" className="num">Skill</th><th scope="col" className="num">Feedback</th></tr></thead>
+            <thead><tr><SortTh k="squad" sort={sort} onSort={click}>Squad</SortTh><SortTh k="att" sort={sort} onSort={click} className="num">Attend.</SortTh><SortTh k="hours" sort={sort} onSort={click} className="num">Hours</SortTh><SortTh k="pbs" sort={sort} onSort={click} className="num">PBs</SortTh><SortTh k="gain" sort={sort} onSort={click} className="num">Time gain</SortTh><SortTh k="skill" sort={sort} onSort={click} className="num">Skill</SortTh><SortTh k="fb" sort={sort} onSort={click} className="num">Feedback</SortTh></tr></thead>
             <tbody>
-              {shown.map(r => (
+              {sorted.map(r => (
                 <tr key={r.squad_id}>
                   <th scope="row">{r.squad_name}<span className="cell-sub">{r.members} swimmers · {r.sessions} sessions{r.excused ? ` · ${r.excused} excused` : ""}</span></th>
                   <td className="num">{fmt(r.attendance_pct, "pct1")}{r.marks ? <span className="cell-sub">{fmt(r.present, "dec1")} of {r.marks}</span> : null}<Delta cur={r} prev={prev(r)} k="attendance_pct" f="pct1" /></td>

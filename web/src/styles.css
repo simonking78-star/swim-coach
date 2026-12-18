@@ -1202,6 +1202,17 @@ dialog.modal.wide { width: min(1040px, calc(100vw - 16px)); }
 .dt-filters { display: grid; gap: 0 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: end; margin: 6px 0 10px; }
 .dt-filter label { margin-top: 8px; }
 .dt-sort { min-height: 32px; display: inline-flex; align-items: center; background: none; border: 0; padding: 0; font: inherit; font-weight: inherit; color: inherit; cursor: pointer; text-align: left; white-space: nowrap; }
+/* A-128 Statistics on desktop */
+/* Sort buttons in hand-written tables: look like the header text, wrap like it too, so phone columns don't widen. */
+.st-sort { display: inline; background: none; border: 0; padding: 0; margin: 0; min-height: 0; font: inherit; font-weight: inherit; color: inherit; cursor: pointer; text-align: inherit; }
+.st-sort:hover { color: var(--navy); text-decoration: underline; }
+.st-arrow { margin-left: 2px; font-size: .8em; }
+th.num .st-sort { text-align: right; }
+.table-tools { display: flex; justify-content: flex-end; gap: 6px; margin: 14px 0 6px; }
+@media (min-width: 900px) {
+  .chart-wrap.tall { height: clamp(380px, 52vh, 480px); }
+  .chart-h { height: max(var(--h), 420px) !important; }
+}
 .dt-table td, .dt-table th { vertical-align: middle; }
 .stat-row.four { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 0; }
 @media (min-width: 720px) { .stat-row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -13,6 +13,8 @@ import {
 } from "../../lib/awardStats";
 import { AwardBar, AwardToken, CritDot, useAwardRef } from "../../components/awardParts";
 import { StatsBack } from "./StatsHub";
+import { downloadCsv } from "../../lib/csv";
+import { SortTh, useSort } from "../../lib/useSort";
 
 // Statistics → Club Awards progression. Spec: claude/specs/club-awards-stats.md
 //   ?view=rank      every swimmer ranked by Club Awards progression points
@@ -132,6 +134,16 @@ function Ranking({ rows, levels, hide, squadFiltered, editAwards, squadLabel }: 
   const rankOf = (r: RankRow) => (squadFiltered ? r.squadRank : r.clubRank);
   const allDone = rows.filter(r => r.working == null).length;
   const list = hide ? rows.filter(r => r.working != null) : rows;
+  // Desktop table only: sortable headers and a CSV of the columns shown (A-128). Phone cards keep the ranked order.
+  const { sorted, sort, click } = useSort(list, {
+    rank: rankOf, club: r => r.clubRank, name: r => r.name, squad: r => r.squad, age: r => r.age, points: r => r.points,
+    working: r => (r.working == null ? 99 : r.working * 1000 + (r.pcts[levels.findIndex(l => l.award === r.working)] ?? 0))
+  });
+  const csv = () => downloadCsv(`Club Awards ${squadLabel}`,
+    [squadFiltered ? "Squad rank" : "Rank", ...(squadFiltered ? ["Club rank"] : []), "Swimmer", ...(squadFiltered ? [] : ["Squad"]), "Age",
+      ...cols.map(({ l }) => `Award ${l.award} %`), "Working on", "Points"],
+    sorted.map(r => [rankOf(r), ...(squadFiltered ? [r.clubRank] : []), r.name, ...(squadFiltered ? [] : [r.squad]), r.age,
+      ...cols.map(({ i }) => (r.achieved[i] ? (hide ? "" : "Achieved") : r.pcts[i])), r.working == null ? "All six" : `Award ${r.working}`, r.points]));
 
   return (
     <>
@@ -144,16 +156,17 @@ function Ranking({ rows, levels, hide, squadFiltered, editAwards, squadLabel }: 
       <p className="hint">Points = award number × % complete, added up (Award 1 is worth up to 100, Award 6 up to 600). Equal points share a rank.{squadFiltered ? " Rank is within the squad; club rank alongside." : ""}{hide && allDone ? ` ${allDone} swimmer(s) with all six awards hidden.` : ""}</p>
 
       {/* Desktop / tablet table */}
+      <div className="table-tools ap-wide"><button type="button" className="btn small" onClick={csv} disabled={!sorted.length}>Export CSV</button></div>
       <div className="table-wrap card ap-wide">
         <table className="data ap-table">
           <thead><tr>
-            <th className="num">{squadFiltered ? "Squad rank" : "Rank"}</th>
-            {squadFiltered && <th className="num">Club</th>}
-            <th>Swimmer</th>{!squadFiltered && <th>Squad</th>}<th className="num">Age</th>
+            <SortTh k="rank" sort={sort} onSort={click} className="num">{squadFiltered ? "Squad rank" : "Rank"}</SortTh>
+            {squadFiltered && <SortTh k="club" sort={sort} onSort={click} className="num">Club</SortTh>}
+            <SortTh k="name" sort={sort} onSort={click}>Swimmer</SortTh>{!squadFiltered && <SortTh k="squad" sort={sort} onSort={click}>Squad</SortTh>}<SortTh k="age" sort={sort} onSort={click} className="num">Age</SortTh>
             {cols.map(({ l }) => <th key={l.award} className="ap-awcol"><span className="aw-num ap-num" style={{ background: l.colour }}>{l.award}</span></th>)}
-            <th>Working on</th><th className="num">Points</th>
+            <SortTh k="working" sort={sort} onSort={click}>Working on</SortTh><SortTh k="points" sort={sort} onSort={click} className="num">Points</SortTh>
           </tr></thead>
-          <tbody>{list.map(r => (
+          <tbody>{sorted.map(r => (
             <tr key={r.id}>
               <td className="num"><strong>{rankOf(r)}</strong></td>
               {squadFiltered && <td className="num dim">{r.clubRank}</td>}

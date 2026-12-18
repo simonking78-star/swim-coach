@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { downloadCsv } from "../lib/csv";
 
 // A live table the user can shape: choose and reorder columns (remembered on this
 // device), search, filter per column, sort by any column, and export what is shown.
@@ -104,13 +105,7 @@ export function DataTable<T>({ storageKey, title, columns, rows, rowKey, onRowCl
   const active = Object.values(filters).filter(Boolean).length;
   const clickSort = (k: string) => setSort(s => (!s || s.key !== k ? { key: k, dir: 1 } : s.dir === 1 ? { key: k, dir: -1 } : null));
 
-  const exportCsv = () => {
-    const q2 = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-    const csv = [shownCols.map(c => q2(c.label)).join(","), ...shown.map(r => shownCols.map(c => q2(text(c, r))).join(","))].join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a"); a.href = url; a.download = `${csvName ?? "export"}.csv`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const exportCsv = () => downloadCsv(csvName ?? "export", shownCols.map(c => c.label), shown.map(r => shownCols.map(c => text(c, r))));
 
   return (
     <section className="card dt">
