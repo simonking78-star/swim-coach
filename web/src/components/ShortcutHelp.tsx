@@ -8,6 +8,7 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
         <div><dt><kbd>/</kbd></dt><dd>Go to the search box</dd></div>
         <div><dt><kbd>n</kbd></dt><dd>New (plan, drill, term, timetable, account…)</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>Close a dialog or menu, or leave the search box</dd></div>
+        <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Next or previous swimmer (Swimmers, on a wide screen with a swimmer open)</dd></div>
         <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
       </dl>
       <p className="dim small">They work where the page has a search box or a New button, and never while you're typing in a field. Turn them off in Settings → This device.</p>

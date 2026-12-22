@@ -111,8 +111,8 @@ Roadmap section numbers (S1–S17) match the roadmap PDF *Coach Tools: path to c
 
 ## 10. Swimmers roster and swimmer profile (Swimmers & data)
 
-- **Routes:** `/swimmers`, `/swimmers/:id`
-- **Files:** `pages/Swimmers.tsx`, `pages/SwimmerProfile.tsx`, `pages/swimmer/ResultsTab.tsx`, `components/resultsCharts.tsx`, `components/EventChart.tsx`, `lib/swimmers.ts`, `lib/results.ts`, `lib/profileResults.ts`, `lib/swimmerPdf.ts`, `lib/resultsPdf.ts`, `lib/reportSummary.ts`
+- **Routes:** `/swimmers/:id?` (one route; `Swimmers` renders the full-page profile on phones and for parents, and list + profile side by side at 1280px and wider, A-123)
+- **Files:** `pages/Swimmers.tsx`, `pages/SwimmerProfile.tsx` (`inPane` prop), `lib/useArrowSelect.ts`, `pages/swimmer/ResultsTab.tsx`, `components/resultsCharts.tsx`, `components/EventChart.tsx`, `lib/swimmers.ts`, `lib/results.ts`, `lib/profileResults.ts`, `lib/swimmerPdf.ts`, `lib/resultsPdf.ts`, `lib/reportSummary.ts`
 - **Data:** `swimmers`, `swim_results`, `attendance_records`, `swimmer_feedback`, `stopwatch_times`; RPC `swimmer_results_summary` (**not in production**); `ai-assist` for the PDF summary
 - **Migrations:** `swimmer_results`, `ai_report_summary` (**neither in production**)
 - **Access:** roster: superadmin E, club_admin E, head_coach R, coach SR, helper SR, parent CR

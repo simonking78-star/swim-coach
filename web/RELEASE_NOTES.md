@@ -2,6 +2,12 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Swimmers list and profile side by side on a computer (A-123 part 1)
+- **On screens 1280px and wider, opening a swimmer keeps the list on the left** (name, squad and age) and shows their profile on the right. Your search and filters stay as they were, and the list isn't reloaded each time.
+- **↑ and ↓ move to the next or previous swimmer** in the list (not while typing, except in the search box, and not while a dialog is open or you're working inside the profile). "Close ✕" returns to the full table with your chosen columns.
+- **Links to a swimmer still work** and open with that swimmer selected and scrolled into view. Phones, smaller screens and parents see the profile as its own page, as before.
+- **Fix:** an AI parent summary written for one swimmer could still be showing if you switched swimmer and opened the PDF report again. Switching swimmer now starts the report afresh.
+
 ## Unreleased — T30 test and testing from a register
 - **New test: T30 (timed 30-minute swim).** Metrics & Measures → Run a test → T30. Each swimmer has one box: total metres swum in 30 minutes. Further is better; the first result is the baseline and later ones show "x m further" or "x m shorter".
 - **Run a test from a register.** Under Who, "From a register" lists the club's registers from the last three weeks. Pick one and the test is set up for everyone marked In or Partial, saved against that register's date. Works for every test, not just the T30. Phones show the four choices two by two; computers show them in one row.

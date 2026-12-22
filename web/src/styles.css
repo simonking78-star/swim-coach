@@ -1965,3 +1965,21 @@ table.data thead th.own { color: #9B1C17; }
 .wkg-missing .btn.small { min-height: 26px; padding: 1px 6px; font-size: .78rem; white-space: nowrap; }
 @media (max-width: 1279px) { .wkg .wkg-sqcol { width: 112px; } .wkg th, .wkg td { padding: 4px; } .wkg-sess { padding: 3px 4px; } }
 .wkg-hint { margin: 0; padding: 6px 10px; font-size: .78rem; border-top: 1px solid var(--border); }
+
+/* ---- A-123 master-detail (Swimmers first; generic names for later sections) ---- */
+.pane-layout { display: block; }
+.pane-close { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.click-row.selected td, .click-row.selected th, .click-row.selected:hover td, .click-row.selected:hover th { background: #e8f4fb; }
+@media (min-width: 1280px) {
+  .pane-layout.split { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .pane-layout.split > .pane-list,
+  .pane-layout.split > .pane-detail { position: sticky; top: calc(var(--topbar-h) + 12px); max-height: calc(100dvh - var(--topbar-h) - 24px); overflow-y: auto; min-width: 0; padding: 2px 4px; }
+  .pane-layout.split .filter-bar { position: static; }
+  .pane-layout.split .pane-list > .card + .card { margin-top: 14px; }
+  .pane-detail { container: pane / inline-size; }
+  .pane-detail .profile-grid { grid-template-columns: minmax(0, 1fr); }
+  .pane-detail .results-layout { grid-template-columns: minmax(0, 1fr); }
+  .pane-detail .results-side { position: static; }
+  @container pane (min-width: 860px) { .pane-detail .profile-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  @container pane (min-width: 1100px) { .pane-detail .results-layout { grid-template-columns: 400px minmax(0, 1fr); } }
+}
