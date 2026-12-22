@@ -300,7 +300,7 @@ export async function loadResults(club: string, templateId: string): Promise<Tes
 }
 /** Templates that have results in this club (including switched-off ones), for Statistics. */
 export async function loadTemplatesWithResults(club: string): Promise<{ id: string; name: string }[]> {
-  const data = await fetchAll<{ template_id: string; template_name: string }>(() => sb.from("test_results").select("template_id, template_name").eq("club_id", clubIdOf(club)).order("id"));
+  const data = await fetchAll<{ template_id: string; template_name: string }>(() => sb.from("test_results").select("template_id, template_name").eq("club_id", clubIdOf(club)).order("session_date").order("id"));
   const m = new Map<string, string>();
   for (const r of data ?? []) m.set(r.template_id, r.template_name);
   return [...m].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));

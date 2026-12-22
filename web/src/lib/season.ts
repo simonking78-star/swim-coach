@@ -666,7 +666,7 @@ export async function loadCompetitions(today: string) {
   const items = (data ?? []) as Competition[];
   const galaIds = [...new Set(items.map(c => c.gala_id).filter(Boolean))] as string[];
   const [fq, qq] = await Promise.all([
-    settle(fetchAll(() => sb.from("competition_files").select("competition_id, file_name, file_kind, file_ext, source_url, public_url, status").order("id"))),
+    settle(fetchAll(() => sb.from("competition_files").select("competition_id, file_name, file_kind, file_ext, source_url, public_url, status").order("competition_id").order("file_name").order("id"))),
     galaIds.length ? settle(fetchAll(() => sb.from("qualifying_times").select("gala_id").in("gala_id", galaIds).order("id"))) : Promise.resolve({ data: [], error: null })
   ]);
   if (fq.error) console.error(fq.error);
@@ -689,9 +689,7 @@ export function qtFmt(r: Pick<QtRow, "swim_time" | "swim_time_display">): string
 }
 /** Crosstab: one row per course/type/sex/event, one column per age group. */
 export async function loadQtTable(galaId: string) {
-  const { data, error } = await sb.from("qualifying_times").select("event, gender, age_group, time_type, course, reference_age_type, swim_time, swim_time_display, has_standard").eq("gala_id", galaId).limit(2000);
-  if (error) throw error;
-  const rows = (data ?? []) as QtRow[];
+  const rows = await fetchAll<QtRow>(() => sb.from("qualifying_times").select("event, gender, age_group, time_type, course, reference_age_type, swim_time, swim_time_display, has_standard").eq("gala_id", galaId).order("id"));
   const ages = [...new Set(rows.map(r => r.age_group))].sort((a, b) => (parseInt(a) || 99) - (parseInt(b) || 99) || String(a).localeCompare(b));
   const groups = new Map<string, { course: string; type: string; gender: string; event: string; t: Record<string, string> }>();
   rows.forEach(r => {
