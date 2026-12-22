@@ -1,4 +1,5 @@
 import { sb } from "./supabase";
+import { fetchAll } from "./util";
 import { parseTimeStr } from "./results";
 import { clubNameOf, SWIMMER_SQUAD, flatSquad } from "./clubs";
 
@@ -25,19 +26,6 @@ export const ALL_CLUBS = "__all__";
 export interface CmpSwimmer { id: string; full_name: string; club: string | null; squad: string | null; date_of_birth: string | null; active: boolean | null; }
 export interface CmpRow { swimmer_id: string; t: number; meet_date: string; meet_name: string | null; age_at_swim: number | null; }
 export interface Yob { year: number; est: boolean; }
-
-/** PostgREST returns at most 1000 rows per call, so page through. */
-async function fetchAll<T>(build: () => { range: (a: number, b: number) => PromiseLike<{ data: unknown; error: unknown }> }): Promise<T[]> {
-  const out: T[] = [], page = 1000;
-  for (let from = 0; ; from += page) {
-    const { data, error } = await build().range(from, from + page - 1);
-    if (error) throw error;
-    const rows = (data ?? []) as T[];
-    out.push(...rows);
-    if (rows.length < page) break;
-  }
-  return out;
-}
 
 export async function loadAllSwimmers(): Promise<CmpSwimmer[]> {
   // Every swimmer on file, across clubs: club names from the club list, squad names through squad_id.

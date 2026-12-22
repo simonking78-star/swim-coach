@@ -1,7 +1,7 @@
 import { sb } from "./supabase";
 import { summarise, type AttMark } from "./attendance";
 import { calcAge, type ResultRow } from "./results";
-import { isoAdd, todayLocal } from "./util";
+import { isoAdd, todayLocal, fetchAll } from "./util";
 import type { FbEntry } from "./feedback";
 import { clubIdOf, SWIMMER_SQUAD, flatSquad } from "./clubs";
 
@@ -47,8 +47,7 @@ export async function loadSwimmer(id: string): Promise<RosterSwimmer | null> {
 /** Last 30 days per swimmer: sessions attended (fractions) and hours trained (only fetched when a column needs it). */
 export async function loadRecentSessions(): Promise<Record<string, { sessions: number; hours: number }>> {
   const since = isoAdd(todayLocal().date, -30);
-  const { data, error } = await sb.from("attendance_records").select("swimmer_id, status, present, minutes_attended, session_minutes").gte("session_date", since).limit(20000);
-  if (error) throw error;
+  const data = await fetchAll<AttMark & { swimmer_id: string }>(() => sb.from("attendance_records").select("swimmer_id, status, present, minutes_attended, session_minutes").gte("session_date", since).order("id"));
   const by: Record<string, AttMark[]> = {};
   for (const r of (data ?? []) as (AttMark & { swimmer_id: string })[]) (by[r.swimmer_id] ||= []).push(r);
   const m: Record<string, { sessions: number; hours: number }> = {};
@@ -58,8 +57,7 @@ export async function loadRecentSessions(): Promise<Record<string, { sessions: n
 
 /** Most recent feedback date per swimmer (only fetched when that column is on). */
 export async function loadLastFeedback(): Promise<Record<string, string>> {
-  const { data, error } = await sb.from("swimmer_feedback").select("swimmer_id, session_date").limit(20000);
-  if (error) throw error;
+  const data = await fetchAll<{ swimmer_id: string; session_date: string | null }>(() => sb.from("swimmer_feedback").select("swimmer_id, session_date").order("id"));
   const m: Record<string, string> = {};
   for (const r of data ?? []) if (r.session_date && (!m[r.swimmer_id] || r.session_date > m[r.swimmer_id])) m[r.swimmer_id] = r.session_date;
   return m;
@@ -93,11 +91,9 @@ export async function loadAttendanceMonths(swimmerId: string): Promise<AttMonth[
 export const monthName = (m: string) => new Date(m + "-01T00:00:00").toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
 export async function loadResults(swimmerId: string): Promise<ResultRow[]> {
-  const { data, error } = await sb.from("swim_results")
+  return fetchAll<ResultRow>(() => sb.from("swim_results")
     .select("event, course, swim_time_display, meet_date, meet_name, is_pb")
-    .eq("swimmer_id", swimmerId).order("meet_date", { ascending: true }).limit(5000);
-  if (error) throw error;
-  return (data ?? []) as ResultRow[];
+    .eq("swimmer_id", swimmerId).order("meet_date", { ascending: true }).order("id"));
 }
 
 export async function loadFeedbackArchive(swimmerId: string): Promise<FbEntry[]> {
@@ -131,11 +127,10 @@ export function swTimeLabel(r: SwTime): string {
 /** Everything the swimmer-report PDF needs (all attendance, all results, all feedback). */
 export async function loadReportData(swimmerId: string, clubId?: string | null) {
   const [at, rs, fb] = await Promise.all([
-    sb.from("attendance_records").select("session_date, status, present, minutes_attended, session_minutes").eq("swimmer_id", swimmerId).limit(10000),
-    sb.from("swim_results").select("event, course, swim_time_display, meet_date").eq("swimmer_id", swimmerId).limit(10000),
-    sb.from("swimmer_feedback").select("id, thread_id, entry_type, category, criterion, status, observation, remedial_action, note, media, session_date, created_at").eq("swimmer_id", swimmerId)
+    fetchAll<AttRow>(() => sb.from("attendance_records").select("session_date, status, present, minutes_attended, session_minutes").eq("swimmer_id", swimmerId).order("id")),
+    fetchAll<ResultRow>(() => sb.from("swim_results").select("event, course, swim_time_display, meet_date").eq("swimmer_id", swimmerId).order("id")),
+    fetchAll<FbEntry>(() => sb.from("swimmer_feedback").select("id, thread_id, entry_type, category, criterion, status, observation, remedial_action, note, media, session_date, created_at").eq("swimmer_id", swimmerId).order("id"))
   ]);
-  for (const r of [at, rs, fb]) if (r.error) throw r.error;
   // Graded test sets with squad / age-group comparison (Metrics & Measures). Optional:
   // a failure here leaves the section out rather than stopping the report.
   const { loadSwimmerCompare } = await import("./measures");
@@ -151,9 +146,9 @@ export async function loadReportData(swimmerId: string, clubId?: string | null) 
   }
   return {
     awards,
-    attendance: (at.data ?? []) as AttRow[],
-    results: (rs.data ?? []) as ResultRow[],
-    feedback: (fb.data ?? []) as unknown as FbEntry[],
+    attendance: at,
+    results: rs,
+    feedback: fb,
     tests
   };
 }

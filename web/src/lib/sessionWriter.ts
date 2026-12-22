@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sb } from "./supabase";
 import { clubCols, clubIdOf } from "./clubs";
 import { CATEGORIES } from "./feedback";
-import { isoAdd } from "./util";
+import { isoAdd, fetchAll } from "./util";
 import { ZONES, type Block, type MicroCtx, type SeasonCtx, type SetBlock } from "./plans";
 
 // Tables added for the free-text planner aren't in the generated types yet.
@@ -243,12 +243,10 @@ export async function loadSwimmerFb(squadId: string, date: string, withEmbedded:
   if (sw.error) throw sw.error;
   const names = new Map(((sw.data ?? []) as { id: string; full_name: string }[]).map(s => [s.id, s.full_name]));
   if (!names.size) return [];
-  const { data, error } = await sb.from("swimmer_feedback")
+  const rows = await fetchAll<FbRow & { swimmer_id: string }>(() => sb.from("swimmer_feedback")
     .select("thread_id, swimmer_id, entry_type, category, criterion, status, observation, remedial_action, note, session_date, created_at, coach")
     .in("swimmer_id", [...names.keys()]).lte("session_date", date)
-    .order("session_date", { ascending: false }).order("created_at", { ascending: false }).limit(2000);
-  if (error) throw error;
-  const rows = (data ?? []) as (FbRow & { swimmer_id: string })[];
+    .order("session_date", { ascending: false }).order("created_at", { ascending: false }).order("id"));
   return latest(rows, withEmbedded).map(r => ({ ...r, who: names.get(r.swimmer_id) ?? "Swimmer" }))
     .sort((a, b) => a.who.localeCompare(b.who) || b.session_date.localeCompare(a.session_date));
 }

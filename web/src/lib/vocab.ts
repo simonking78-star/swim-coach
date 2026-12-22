@@ -1,5 +1,6 @@
 import { sb } from "./supabase";
 import { clubIdOf } from "./clubs";
+import { fetchAll } from "./util";
 
 // Club vocabulary (A-154, claude spec "Unified vocabulary, drills and development analysis").
 // One club-wide list of every drill, skill and shorthand a coach writes. Drills & Skills is the
@@ -127,12 +128,12 @@ export interface TermUsage { metres: number; lines: number; plans: number; last:
 
 /** How much an entry has been used in the club's dated session plans since a date (all time when from is null). */
 export async function loadTermUsage(termId: string, from: string | null): Promise<TermUsage> {
-  let q = table("plan_line_usage").select("session_plan_id, squad_id, plan_date, total_m").eq("term_id", termId);
-  if (from) q = q.gte("plan_date", from);
-  const { data, error } = await q.limit(5000);
-  if (error) throw error;
   type R = { session_plan_id: string | null; squad_id: string | null; plan_date: string | null; total_m: number | null };
-  const rows = (data ?? []) as unknown as R[];
+  const rows = await fetchAll<R>(() => {
+    let q = table("plan_line_usage").select("session_plan_id, squad_id, plan_date, total_m").eq("term_id", termId);
+    if (from) q = q.gte("plan_date", from);
+    return q.order("id");
+  });
   const plans = new Set<string>(), squads = new Map<string, { metres: number; plans: Set<string> }>();
   let metres = 0, last: string | null = null;
   for (const r of rows) {

@@ -2,6 +2,9 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Long lists no longer cut short (A-206)
+- **Counts and lists past 1,000 rows are now complete.** The database sends at most 1,000 rows at a time, and some screens stopped there without saying so. Membership PB counts (which could be short for busy squads), the Competitions "standards" flag and QT tables, the swimmer report PDF, Regression, the Swimmers list's sessions and last-feedback columns, the session writer's feedback list, quick measures and glossary usage now fetch everything in pages.
+
 ## Unreleased — T30 test and testing from a register
 - **New test: T30 (timed 30-minute swim).** Metrics & Measures → Run a test → T30. Each swimmer has one box: total metres swum in 30 minutes. Further is better; the first result is the baseline and later ones show "x m further" or "x m shorter".
 - **Run a test from a register.** Under Who, "From a register" lists the club's registers from the last three weeks. Pick one and the test is set up for everyone marked In or Partial, saved against that register's date. Works for every test, not just the T30. Phones show the four choices two by two; computers show them in one row.

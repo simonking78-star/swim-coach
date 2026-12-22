@@ -3,6 +3,21 @@ import { sb } from "./supabase";
 import { useAuth } from "../auth/AuthProvider";
 import { clubIdSafe } from "./clubs";
 
+/** The server returns at most 1,000 rows per request, whatever .limit() says, so page
+ *  through until a short page. Give the query a stable order (ending in a unique column)
+ *  so pages don't overlap or skip rows. */
+export async function fetchAll<T>(build: () => { range: (a: number, b: number) => PromiseLike<{ data: unknown; error: unknown }> }): Promise<T[]> {
+  const out: T[] = [], page = 1000;
+  for (let from = 0; ; from += page) {
+    const { data, error } = await build().range(from, from + page - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < page) break;
+  }
+  return out;
+}
+
 /** Usage log, same table and event names as the current app. Never blocks. */
 export function logEvent(userId: string | undefined, club: string | null, type: string, name: string, detail?: object) {
   if (!userId) return;
