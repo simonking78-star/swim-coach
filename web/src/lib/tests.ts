@@ -2,6 +2,7 @@ import { sb } from "./supabase";
 import { looksOffline, queueWrite } from "./offline";
 import { clubIdOf, clubCols, clubNameOf, SWIMMER_SQUAD, flatSquad } from "./clubs";
 import { loadClubSquads } from "./squadOrder";
+import { fetchAll } from "./util";
 
 // Test & Assess (claude/specs/test-and-assess.md).
 // A template is a model of one or more rounds. Each round has distance,
@@ -299,8 +300,7 @@ export async function loadResults(club: string, templateId: string): Promise<Tes
 }
 /** Templates that have results in this club (including switched-off ones), for Statistics. */
 export async function loadTemplatesWithResults(club: string): Promise<{ id: string; name: string }[]> {
-  const { data, error } = await sb.from("test_results").select("template_id, template_name").eq("club_id", clubIdOf(club)).limit(5000);
-  if (error) throw error;
+  const data = await fetchAll<{ template_id: string; template_name: string }>(() => sb.from("test_results").select("template_id, template_name").eq("club_id", clubIdOf(club)).order("id"));
   const m = new Map<string, string>();
   for (const r of data ?? []) m.set(r.template_id, r.template_name);
   return [...m].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));

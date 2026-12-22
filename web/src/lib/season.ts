@@ -1,5 +1,5 @@
 import { sb } from "./supabase";
-import { isoAdd, fmtDate } from "./util";
+import { isoAdd, fmtDate, fetchAll } from "./util";
 import type { Micro, MicroSession, SeasonCtx } from "./plans";
 import { clubIdOf, clubCols } from "./clubs";
 
@@ -656,6 +656,8 @@ export async function loadSquadDrillWeeks(microIds: string[], squadIds: string[]
 // ---------------------------------------------------------------------------
 export interface Competition { id: string; name: string; license_number: string | null; date_start: string; date_end: string | null; level: number | null; course: string | null; pool_length_m: number | null; town_city: string | null; region: string | null; website_url: string | null; gala_id: string | null; }
 export interface CompFile { competition_id: string; file_name: string | null; file_kind: string | null; source_url: string | null; public_url: string | null; }
+/** Wrap a paged read in the { data, error } shape so one failure is logged, not thrown. */
+const settle = <T,>(p: Promise<T[]>): Promise<{ data: T[] | null; error: unknown }> => p.then(data => ({ data, error: null }), error => ({ data: null, error }));
 export async function loadCompetitions(today: string) {
   const { data, error } = await sb.from("competitions")
     .select("id, name, license_number, date_start, date_end, level, course, pool_length_m, town_city, region, website_url, gala_id")
@@ -664,8 +666,8 @@ export async function loadCompetitions(today: string) {
   const items = (data ?? []) as Competition[];
   const galaIds = [...new Set(items.map(c => c.gala_id).filter(Boolean))] as string[];
   const [fq, qq] = await Promise.all([
-    sb.from("competition_files").select("competition_id, file_name, file_kind, file_ext, source_url, public_url, status").limit(2000),
-    galaIds.length ? sb.from("qualifying_times").select("gala_id").in("gala_id", galaIds).limit(10000) : Promise.resolve({ data: [], error: null })
+    settle(fetchAll(() => sb.from("competition_files").select("competition_id, file_name, file_kind, file_ext, source_url, public_url, status").order("id"))),
+    galaIds.length ? settle(fetchAll(() => sb.from("qualifying_times").select("gala_id").in("gala_id", galaIds).order("id"))) : Promise.resolve({ data: [], error: null })
   ]);
   if (fq.error) console.error(fq.error);
   if (qq.error) console.error(qq.error);

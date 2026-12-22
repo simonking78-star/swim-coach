@@ -3,7 +3,7 @@ import { sb } from "./supabase";
 import { looksOffline, queueWrite } from "./offline";
 import { clubIdOf, clubNameOf } from "./clubs";
 import type { TestModel } from "./tests";
-import { uuid } from "./util";
+import { uuid, fetchAll } from "./util";
 
 // Metrics & Measures (claude/specs/metrics-and-measures.md).
 // A protocol is a fixed test; a version locks its levels once published; a
@@ -427,9 +427,8 @@ export function fmtQuick(code: string | null | undefined, value: number | null |
 
 export interface QuickRow { swimmer_id: string; measure_code: string; measure_value: number; session_date: string; category: string; }
 export async function loadQuickMeasures(club: string): Promise<QuickRow[]> {
-  const { data, error } = await db.from("swimmer_feedback").select("swimmer_id, measure_code, measure_value, session_date, category")
-    .eq("club_id", clubIdOf(club)).not("measure_code", "is", null).not("measure_value", "is", null).order("session_date").limit(5000);
-  fail(error); return (data ?? []) as QuickRow[];
+  return fetchAll<QuickRow>(() => db.from("swimmer_feedback").select("swimmer_id, measure_code, measure_value, session_date, category")
+    .eq("club_id", clubIdOf(club)).not("measure_code", "is", null).not("measure_value", "is", null).order("session_date").order("id"));
 }
 export const QUICK_LABEL = (code: string) =>
   code.startsWith("EFF-") ? `Stroke count, ${({ FR: "Freestyle", BK: "Backstroke", BR: "Breaststroke", FL: "Butterfly" } as Record<string, string>)[code.slice(4)] ?? code}`
