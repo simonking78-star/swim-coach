@@ -9,7 +9,7 @@ import { sb } from "../../lib/supabase";
 import { lccqtVal, lccqtlcVal, wcqtVal, type Sex } from "../../lib/cqt";
 import { secToTime } from "../../lib/results";
 import { LAST_STANDARD_YEAR, forecastCrossing, projection, steppedStandard, toPoints, trend, trendFlags, type RegRow } from "../../lib/regression";
-import { fmtDate } from "../../lib/util";
+import { fmtDate, fetchAll } from "../../lib/util";
 import { StatsBack } from "./StatsHub";
 import { downloadCsv } from "../../lib/csv";
 import { SortTh, useSort } from "../../lib/useSort";
@@ -35,11 +35,9 @@ export default function Regression() {
   const rows = useQuery({
     queryKey: ["reg_rows", sw?.id], enabled: !!sw,
     queryFn: async () => {
-      // A swimmer's whole career in one go (PostgREST would otherwise stop at 1000 rows).
-      const { data, error } = await sb.from("swim_results").select("event, course, swim_time_display, meet_date, meet_name, age_at_swim, is_pb")
-        .eq("swimmer_id", sw!.id).order("meet_date", { ascending: true }).limit(5000);
-      if (error) throw error;
-      return (data ?? []) as RegRow[];
+      // A swimmer's whole career, paged (the server stops at 1,000 rows per request).
+      return fetchAll<RegRow>(() => sb.from("swim_results").select("event, course, swim_time_display, meet_date, meet_name, age_at_swim, is_pb")
+        .eq("swimmer_id", sw!.id).order("meet_date", { ascending: true }).order("id"));
     }
   });
 

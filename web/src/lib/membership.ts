@@ -3,7 +3,7 @@ import { sb } from "./supabase";
 import { calcAge } from "./results";
 import { clubIdOf, flatSquad, SWIMMER_SQUAD } from "./clubs";
 import { summarise, type AttMark } from "./attendance";
-import { isoAdd, todayLocal } from "./util";
+import { isoAdd, todayLocal, fetchAll } from "./util";
 
 // Membership administration: account holders, athletes, guardians, medical, fees,
 // Swim England registration. Spec: claude/specs/membership-admin.md.
@@ -199,8 +199,8 @@ export async function loadAthletes(club: string, withMedical: boolean): Promise<
   const ids = ((check(s) ?? []) as { id: string }[]).map(x => x.id);
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += 80) chunks.push(ids.slice(i, i + 80));
-  const pbRows = (await Promise.all(chunks.map(c => db.from("swim_results").select("swimmer_id").eq("is_pb", true).in("swimmer_id", c).limit(5000))))
-    .flatMap(x => (check(x) ?? []) as { swimmer_id: string }[]);
+  const pbRows = (await Promise.all(chunks.map(c => fetchAll<{ swimmer_id: string }>(() => db.from("swim_results").select("swimmer_id").eq("is_pb", true).in("swimmer_id", c).order("id")))))
+    .flat();
   const med = withMedical ? await db.from("swimmer_medical").select("swimmer_id, conditions, medication, allergies").eq("club_id", cid) : null;
   type Raw = { year_of_birth: number | null } & Omit<AthleteRow, "squad" | "age" | "yob" | "account" | "account_status" | "pbs" | "seStatus" | "seCategory" | "medical" | "active" | "inactive_on"> & { sq: { name: string } | null };
   const accs = new Map(((check(a) ?? []) as { id: string; first_name: string; last_name: string; status: string }[]).map(x => [x.id, x]));
