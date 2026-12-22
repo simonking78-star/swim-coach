@@ -74,6 +74,8 @@ export function Swimmers() {
   const prevClub = useRef(club);
   useEffect(() => {
     if (prevClub.current === club) return;
+    // The first club to arrive on a fresh load isn't a change (keeps deep links open).
+    if (prevClub.current == null) { prevClub.current = club; return; }
     prevClub.current = club;
     setSquad(""); setAge("");
     if (id) navigate("/swimmers");
