@@ -10,7 +10,7 @@ import { readShortcutsOn } from "./device";
 // Nothing fires while typing in a field, with Ctrl/Cmd/Alt held, on key repeat, or when
 // the user has turned shortcuts off in Settings → This device.
 
-const isTyping = (el: EventTarget | null) => {
+export const isTyping = (el: EventTarget | null) => {
   if (!(el instanceof HTMLElement)) return false;
   if (el.isContentEditable) return true;
   const tag = el.tagName;

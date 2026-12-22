@@ -23,7 +23,8 @@ const TestSetCard = lazyPage(() => import("../components/TestSetCard"));
 const ResultsTab = lazyPage(() => import("./swimmer/ResultsTab").then(x => ({ default: x.ResultsTab })));
 const MedicalCard = lazyPage(() => import("./membership/AthleteProfile").then(x => ({ default: x.MedicalCard })));
 
-export function SwimmerProfile() {
+/** Full page on phones; `inPane` when shown beside the Swimmers list on a wide screen (A-123). */
+export function SwimmerProfile({ inPane = false }: { inPane?: boolean }) {
   const { id } = useParams();
   const { access } = useAuth();
   const { club, clubId } = useClub();
@@ -80,9 +81,11 @@ export function SwimmerProfile() {
 
   return (
     <>
-      <p className="crumb"><Link to="/swimmers">‹ Swimmers</Link></p>
+      {inPane
+        ? <div className="pane-close"><button type="button" className="btn small" aria-label="Close profile" onClick={() => navigate("/swimmers")}>Close ✕</button></div>
+        : <p className="crumb"><Link to="/swimmers">‹ Swimmers</Link></p>}
       <section className="card">
-        <SwitchSwimmer currentId={id} onPick={sid => { setEvent(null); navigate(`/swimmers/${sid}${tab === "results" ? "?tab=results" : ""}`); }} />
+        {!inPane && <SwitchSwimmer currentId={id} onPick={sid => { setEvent(null); navigate(`/swimmers/${sid}${tab === "results" ? "?tab=results" : ""}`); }} />}
         {swimmer.isLoading && <p className="dim">Loading…</p>}
         {swimmer.error && <p className="msg error">Couldn't load this swimmer.</p>}
         {swimmer.data === null && <p className="notice warn">This swimmer isn't on record, or your role can't see them.</p>}
@@ -91,7 +94,7 @@ export function SwimmerProfile() {
             <div className="profile-head">
               <div>
                 {sectionLevel(access, "awards") !== "N" && <ProfileAwardTokens swimmerId={sw.id} />}
-                <h1 className="profile-name">{sw.full_name}</h1>
+                {inPane ? <h2 className="profile-name">{sw.full_name}</h2> : <h1 className="profile-name">{sw.full_name}</h1>}
                 <p className="dim">{[sw.squad, sw.age != null ? `Age ${sw.age}` : null, sw.date_of_birth ? `Born ${sw.date_of_birth.slice(0, 4)}` : null].filter(Boolean).join(" · ")}</p>
               </div>
               <button type="button" className="btn small" onClick={() => { setPdf({ busy: false }); setPdfOpen(true); }} disabled={pdf.busy}>{pdf.busy ? "Building PDF…" : "PDF report"}</button>

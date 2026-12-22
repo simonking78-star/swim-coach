@@ -2,6 +2,12 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Swimmers list and profile side by side on a computer (A-123 part 1)
+- **On screens 1280px and wider, opening a swimmer keeps the list on the left** (name, squad and age) and shows their profile on the right. Your search and filters stay as they were, and the list isn't reloaded each time.
+- **↑ and ↓ move to the next or previous swimmer** in the list (not while typing, except in the search box, and not while a dialog is open or you're working inside the profile). "Close ✕" returns to the full table with your chosen columns.
+- **Links to a swimmer still work** and open with that swimmer selected and scrolled into view. Phones, smaller screens and parents see the profile as its own page, as before.
+- **Fix:** an AI parent summary written for one swimmer could still be showing if you switched swimmer and opened the PDF report again. Switching swimmer now starts the report afresh.
+
 ## Unreleased — Long lists no longer cut short (A-206)
 - **Counts and lists past 1,000 rows are now complete.** The database sends at most 1,000 rows at a time, and some screens stopped there without saying so. Membership PB counts (which could be short for busy squads), the Competitions "standards" flag and QT tables, the swimmer report PDF, Regression, the Swimmers list's sessions and last-feedback columns, the session writer's feedback list, quick measures and glossary usage now fetch everything in pages.
 

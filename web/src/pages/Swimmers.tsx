@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
 import { useClub } from "../club/ClubProvider";
@@ -9,10 +9,14 @@ import { loadSquadNames } from "../lib/attendance";
 import { loadLastFeedback, loadRecentSessions, loadRoster, type RosterSwimmer } from "../lib/swimmers";
 import { fmtDate } from "../lib/util";
 import { fmtSessions } from "../lib/attendance";
+import { useMinWidth } from "../lib/device";
+import { useArrowSelect } from "../lib/useArrowSelect";
+import { SwimmerProfile } from "./SwimmerProfile";
 
 // Roster: search, squad and age filters, live count, a table whose columns the
 // coach chooses (remembered on this device, same key as the current app).
-// Tapping a swimmer opens their profile.
+// Tapping a swimmer opens their profile: full page on phones, and beside the list
+// on screens 1280px and wider (A-123), where Up / Down move through the list.
 
 type Extra = { att?: Record<string, { sessions: number; hours: number }>; fb?: Record<string, string> };
 interface Col { key: string; label: string; fixed?: boolean; lazy?: "att" | "fb"; nowrap?: boolean; get: (s: RosterSwimmer, x: Extra) => string | number; }
@@ -48,20 +52,34 @@ export function Swimmers() {
   const level = sectionLevel(access, "roster");
   const { club } = useClub();
   const navigate = useNavigate();
+  const { id } = useParams();
+  const { search } = useLocation();
+  const wide = useMinWidth(1280);
+  // Parents have one or two swimmers, so they keep the full-page profile.
+  const split = wide && !!id && level !== "CR";
   const [q, setQ] = useState("");
   const [squad, setSquad] = useState("");
   const [age, setAge] = useState("");
   const [cols, setColsState] = useState<string[]>(readCols);
   const [chooser, setChooser] = useState(false);
 
-  const roster = useQuery({ queryKey: ["roster", club], enabled: !!club, queryFn: () => loadRoster(club!) });
+  const roster = useQuery({ queryKey: ["roster", club], enabled: !!club && (split || !id), queryFn: () => loadRoster(club!) });
   const squads = useQuery({ queryKey: ["fb_squads", club], enabled: !!club, queryFn: () => loadSquadNames(club!) });
   const needAtt = cols.includes("att30") || cols.includes("hrs30"), needFb = cols.includes("lastfb");
   const att = useQuery({ queryKey: ["roster_att30_v2"], enabled: needAtt, staleTime: 5 * 60 * 1000, queryFn: loadRecentSessions });
   const fb = useQuery({ queryKey: ["roster_lastfb"], enabled: needFb, staleTime: 5 * 60 * 1000, queryFn: loadLastFeedback });
   const extra: Extra = { att: att.data, fb: fb.data };
 
-  useEffect(() => { setSquad(""); setAge(""); }, [club]);
+  // A club change clears the filters, and closes an open profile (it belongs to the old club).
+  const prevClub = useRef(club);
+  useEffect(() => {
+    if (prevClub.current === club) return;
+    // The first club to arrive on a fresh load isn't a change (keeps deep links open).
+    if (prevClub.current == null) { prevClub.current = club; return; }
+    prevClub.current = club;
+    setSquad(""); setAge("");
+    if (id) navigate("/swimmers");
+  }, [club]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setCols = (next: string[]) => {
     const ordered = COLS.map(c => c.key).filter(k => next.includes(k)); // keep catalogue order
@@ -73,20 +91,35 @@ export function Swimmers() {
   const ages = useMemo(() => [...new Set(all.map(s => s.age).filter((a): a is number => a != null))].sort((a, b) => a - b), [all]);
   const t = q.trim().toLowerCase();
   const shown = all.filter(s => (!squad || s.squad === squad) && (!age || String(s.age) === age) && (!t || s.full_name.toLowerCase().includes(t)));
-  const shownCols = COLS.filter(c => cols.includes(c.key));
+  const shownCols = split ? COLS.filter(c => DEFAULT_COLS.includes(c.key)) : COLS.filter(c => cols.includes(c.key));
+  const open = (sid: string, replace = false) => navigate(`/swimmers/${sid}${search}`, { replace });
+
+  useArrowSelect({ ids: shown.map(s => s.id), selectedId: id, onSelect: sid => open(sid, true), enabled: split, searchId: "ro-search", paneSelector: ".pane-detail" });
+
+  // Keep the open swimmer's row in view (deep links, arrow keys).
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!split || !id) return;
+    listRef.current?.querySelector<HTMLElement>(`tr[data-id="${id}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [split, id, roster.data]);
 
   if (level === "N") {
     return <><div className="page-head"><h1>Swimmers</h1></div><p className="notice warn">Your role doesn't have access to the swimmer roster.</p></>;
   }
 
+  // Phones, narrower screens and parents: the profile is its own page.
+  if (id && !split) return <SwimmerProfile key={id} />;
+
   return (
     <>
       <div className="page-head">
         <h1><span aria-hidden="true">🏊</span> Swimmers</h1>
-        <p className="dim">Tap a swimmer for attendance, PBs, stopwatch times and feedback</p>
+        {!split && <p className="dim">Tap a swimmer for attendance, PBs, stopwatch times and feedback</p>}
       </div>
       {LEVEL_NOTE[level] && <p className="notice">{LEVEL_NOTE[level]}</p>}
 
+      <div className={"pane-layout" + (split ? " split" : "")}>
+      <div className="pane-list" ref={listRef}>
       <section className="card filter-bar" aria-labelledby="ro-filters">
         <h2 id="ro-filters" className="card-title filter-title">Filters</h2>
         <ClubPicker />
@@ -117,9 +150,9 @@ export function Swimmers() {
       <section className="card">
         <div className="card-head top">
           <h2 className="card-title">Swimmers {roster.data && <span className="dim">({shown.length})</span>}</h2>
-          <button type="button" className="btn small" aria-expanded={chooser} aria-controls="ro-cols" onClick={() => setChooser(o => !o)}>Columns {chooser ? "▴" : "▾"}</button>
+          {!split && <button type="button" className="btn small" aria-expanded={chooser} aria-controls="ro-cols" onClick={() => setChooser(o => !o)}>Columns {chooser ? "▴" : "▾"}</button>}
         </div>
-        {chooser && (
+        {chooser && !split && (
           <div id="ro-cols" className="chip-row" role="group" aria-label="Columns to show">
             {COLS.map(c => {
               const on = cols.includes(c.key);
@@ -142,9 +175,9 @@ export function Swimmers() {
               <tbody>
                 {shown.length === 0 && <tr><td colSpan={shownCols.length} className="dim">No swimmers match{t ? ` “${q.trim()}”` : " these filters"}.</td></tr>}
                 {shown.map(s => (
-                  <tr key={s.id} className="click-row" onClick={() => navigate(`/swimmers/${s.id}`)}>
+                  <tr key={s.id} data-id={s.id} className={"click-row" + (split && s.id === id ? " selected" : "")} aria-current={split && s.id === id ? "true" : undefined} onClick={() => open(s.id)}>
                     {shownCols.map(c => c.key === "name"
-                      ? <th key={c.key} scope="row"><Link to={`/swimmers/${s.id}`} onClick={e => e.stopPropagation()}>{s.full_name}</Link></th>
+                      ? <th key={c.key} scope="row"><Link to={`/swimmers/${s.id}${search}`} onClick={e => e.stopPropagation()}>{s.full_name}</Link></th>
                       : <td key={c.key} className={c.nowrap ? "nowrap" : undefined}>{String(c.get(s, extra))}</td>)}
                   </tr>
                 ))}
@@ -153,6 +186,13 @@ export function Swimmers() {
           </div>
         )}
       </section>
+      </div>
+      {split && id && (
+        <section className="pane-detail" aria-label="Swimmer profile">
+          <SwimmerProfile key={id} inPane />
+        </section>
+      )}
+      </div>
     </>
   );
 }

@@ -14,7 +14,6 @@ import { Home } from "./pages/Home";
 import { SectionPage } from "./pages/SectionPage";
 import { Settings } from "./pages/Settings";
 import { Stopwatch } from "./pages/Stopwatch";
-import { SwimmerProfile } from "./pages/SwimmerProfile";
 import { Swimmers } from "./pages/Swimmers";
 import { SquadReviewGate, StatsHub } from "./pages/stats/StatsHub";
 
@@ -101,8 +100,7 @@ function Gate() {
           <Route path="attendance" element={<Attendance />} />
           <Route path="feedback" element={<Feedback />} />
           <Route path="stopwatch" element={<Stopwatch />} />
-          <Route path="swimmers" element={<Swimmers />} />
-          <Route path="swimmers/:id" element={<SwimmerProfile />} />
+          <Route path="swimmers/:id?" element={<Swimmers />} />
           <Route path="sessions" element={wait(<PlanList />)} />
           <Route path="sessions/archive" element={wait(<PlanArchive />)} />
           <Route path="sessions/new" element={wait(<SessionWriter key="new" />)} />
