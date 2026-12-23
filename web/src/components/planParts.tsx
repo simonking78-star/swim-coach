@@ -33,13 +33,14 @@ export function MicroLine({ ctx, label = "Stroke focus" }: { ctx: MicroCtx; labe
 }
 
 /** Read-only plan content. Drill lines open the drill pop-up. */
-export function PlanBody({ content, onDrill }: { content: Block[]; onDrill: (id: string) => void }) {
+export function PlanBody({ content, onDrill, headingLevel = 2 }: { content: Block[]; onDrill: (id: string) => void; headingLevel?: 2 | 3 }) {
+  const H = headingLevel === 3 ? "h3" : "h2";
   if (!content.length) return <p className="dim">This plan has no sets yet.</p>;
   const dist = (t: string) => { const p = parseSetLine(t); return p ? <span className="pv-dist">{p.distance_m}m</span> : null; };
   return (
     <div className="pv-body">
       {content.map((b, i) => {
-        if (b.type === "heading") return <h2 key={i} className={"pv-heading" + (b.underline ? " underline" : "") + (b.bold ? "" : " light")}>{b.text}</h2>;
+        if (b.type === "heading") return <H key={i} className={"pv-heading" + (b.underline ? " underline" : "") + (b.bold ? "" : " light")}>{b.text}</H>;
         if (b.type === "set") return <p key={i} className="pv-set">{b.text}{dist(b.text)}</p>;
         if (b.type === "repeat_group") return (
           <div key={i} className="pv-repeat">
