@@ -103,6 +103,8 @@ export function PlanList() {
   const prevClub = useRef(club);
   useEffect(() => {
     if (prevClub.current === club) return;
+    // The first club arriving on load is not a change: keep a deep-linked plan open.
+    if (prevClub.current == null) { prevClub.current = club; return; }
     prevClub.current = club;
     setSquad("");
     if (id) navigate("/sessions");
