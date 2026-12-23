@@ -82,7 +82,7 @@ Roadmap section numbers (S1–S17) match the roadmap PDF *Coach Tools: path to c
 
 ## 7. Session plans, session writer, archive and glossary (Planning)
 
-- **Routes:** `/sessions`, `/sessions/archive`, `/sessions/new`, `/sessions/new/blocks`, `/sessions/:id`, `/sessions/:id/edit`, `/sessions/:id/blocks`
+- **Routes:** `/sessions/:id?` (one route; `PlanList` shows the plan full page on phones or when opened from Timetables/Season/Archive, and list + plan side by side at 1280px and wider, A-123 part 2), `/sessions/archive`, `/sessions/new`, `/sessions/new/blocks`, `/sessions/:id/edit`, `/sessions/:id/blocks`
 - **Files:** `pages/plans/*` (PlanList, PlanArchive, PlanView, PlanEditor, SessionWriter), `components/planParts.tsx`, `lib/plans.ts`, `lib/planPdf.ts`, `lib/sessionWriter.ts`
 - **Data:** `session_plans` (`created_by` author; `focus_categories` **missing in production**), `session_plan_sets`, `planner_glossary`, `plan_line_usage`, `drill_set_line_archive`, `micro_sessions`, `micros`, `macros`, `season_windows`, `swimmer_feedback`, `squad_feedback`; RPCs `my_plan_squads`, `link_attendance_to_plan`, `can_write_plans_for`; edge function `analyse-session-plan` (with `_redact.ts` and `_review.ts`)
 - **Migrations:** `freetext_session_planner`, `planner_glossary`, `session_writer_focus` (**not in production**), `session_plan_author`, `coach_own_squad_plans`, `a154_*`

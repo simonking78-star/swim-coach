@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../auth/AuthProvider";
 import { canEdit, sectionLevel } from "../../lib/access";
@@ -14,8 +14,11 @@ const BACK: Record<string, string> = { "/timetables": "Timetables", "/season": "
 /** Where a plan was opened from (Timetables week plan, Season planner), else the plan list. */
 export const backLink = (from?: string) => (from && BACK[from] ? { to: from, label: BACK[from] } : { to: "/sessions", label: "Session plans" });
 
-export function PlanView() {
+/** Full page on phones; `inPane` beside the plan list on a wide screen (A-123 part 2). */
+export function PlanView({ inPane = false }: { inPane?: boolean }) {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { search } = useLocation();
   const { access } = useAuth();
   const level = sectionLevel(access, "plans");
   const plan = useQuery({ queryKey: ["plan", id], enabled: !!id, queryFn: () => loadPlan(id!) });
@@ -27,9 +30,12 @@ export function PlanView() {
   const back = backLink((useLocation().state as { from?: string } | null)?.from);
 
   if (level === "N") return <NoPlanAccess />;
-  const crumb = <p className="crumb"><Link to={back.to}>‹ {back.label}</Link></p>;
-  if (plan.isLoading) return <>{crumb}<h1 className="sr-only">Session plan</h1><p className="dim">Loading…</p></>;
-  if (plan.error || !plan.data) return <>{crumb}<h1>Session plan</h1><p className="msg error">Couldn't find that plan.</p></>;
+  const crumb = inPane
+    ? <div className="pane-close"><button type="button" className="btn small" aria-label="Close plan" onClick={() => navigate("/sessions" + search)}>Close ✕</button></div>
+    : <p className="crumb"><Link to={back.to}>‹ {back.label}</Link></p>;
+  const H = inPane ? "h2" : "h1";
+  if (plan.isLoading) return <>{crumb}<H className="sr-only">Session plan</H><p className="dim">Loading…</p></>;
+  if (plan.error || !plan.data) return <>{crumb}<H>Session plan</H><p className="msg error">Couldn't find that plan.</p></>;
 
   const p = plan.data;
   const sq = (squads.data ?? []).find(s => s.id === p.squad_id)?.name;
@@ -46,7 +52,7 @@ export function PlanView() {
       {crumb}
       <section className="card">
         <div className="card-head top">
-          <h1 className="plan-title">{p.title}</h1>
+          <H className="plan-title">{p.title}</H>
           <div className="btn-row nowrap">
             <button type="button" className="btn small" onClick={pdf} disabled={busy}>{busy ? "Making PDF…" : "PDF"}</button>
             {canEdit(level) && <Link className="btn small" to={`/sessions/${p.id}/edit`} state={{ from: back.to === "/sessions" ? undefined : back.to }}>Edit</Link>}
@@ -56,7 +62,7 @@ export function PlanView() {
         {p.coach && <p className="dim small plan-author">✍️ Written by <strong>{p.coach}</strong></p>}
         <div className="plan-tags"><FocusTags skills={p.stroke_skills} zone={p.training_zone} /></div>
         {ctx && <div className="micro-card"><MicroLine ctx={ctx} /></div>}
-        <PlanBody content={p.content || []} onDrill={setDrillId} />
+        <PlanBody content={p.content || []} onDrill={setDrillId} headingLevel={inPane ? 3 : 2} />
         {p.notes && <p className="pv-note notes">{p.notes}</p>}
       </section>
       <DrillInfoModal drillId={drillId} club={club} onClose={() => setDrillId(null)} />

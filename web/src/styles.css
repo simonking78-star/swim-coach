@@ -1983,3 +1983,14 @@ table.data thead th.own { color: #9B1C17; }
   @container pane (min-width: 860px) { .pane-detail .profile-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   @container pane (min-width: 1100px) { .pane-detail .results-layout { grid-template-columns: 400px minmax(0, 1fr); } }
 }
+
+/* A-123 part 2: Session plans beside the list */
+.plan-item.compact { padding: 6px 10px; cursor: pointer; }
+.plan-item.compact .plan-item-title { display: block; padding: 2px 0 4px; }
+.plan-item.compact .plan-tags { margin-top: 0; }
+.plan-item.selected, .plan-item.selected:hover { background: #e8f4fb; border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+@media (min-width: 1280px) {
+  .pane-layout.split .filter-fields .ff-search { flex-basis: 100%; }
+  .pane-layout.split .filter-fields .field-pair { display: grid; flex: 1 1 100%; }
+  .pane-detail.plan-pane > .card, .pane-detail.plan-pane > .pane-close { max-width: 760px; }
+}
