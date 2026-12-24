@@ -5,7 +5,7 @@ The version shown in the app footer comes from `package.json`. Bump it when a re
 ## Unreleased — Feedback list and swimmer side by side on a computer (A-123 part 3)
 - **On screens 1280px and wider, Feedback → Swimmers keeps the swimmer list on the left** (search, squad filter, name and squad) and shows the chosen swimmer's History, Stroke / skill and Parent update tabs on the right. With nobody chosen, the right-hand side shows "Recently logged".
 - **↑ and ↓ move to the next or previous swimmer** and keep the tab you're on, so you can write up a squad one swimmer after another. Changing the squad filter or search no longer closes the swimmer you have open.
-- **A half-written entry is safe.** Looking at History doesn't clear the form, and moving to another swimmer, closing, or starting an update from History asks "Discard the unsaved entry…?" first. An unsaved AI parent update is protected the same way.
+- **Less risk of losing a half-written entry.** Looking at History doesn't clear the form. Moving to another swimmer, closing, or starting an update from History asks "Discard the unsaved entry…?" first, including when you have only changed the status of a string. An unsaved AI parent update is protected the same way, and turning an iPad doesn't switch layout while you have unsaved work. (Leaving Feedback for another page doesn't ask yet.)
 - **Links still work:** "Feedback" from a swimmer's profile opens with that swimmer selected, and links from a register still pick the session plan. Phones, smaller screens, parents and Squads mode are unchanged.
 
 ## Unreleased — Session plans list and plan side by side on a computer (A-123 part 2)
