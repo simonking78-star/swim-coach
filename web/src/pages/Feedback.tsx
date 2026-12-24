@@ -190,6 +190,8 @@ function SwimmerFeedbackSplit({ editable }: { editable: boolean }) {
   const [formRun, setFormRun] = useState(0);
   const formRunNow = useRef(formRun);
   formRunNow.current = formRun;
+  const idNow = useRef(id);
+  idNow.current = id;
   const { flags: dirty, set: setDirty, clear: clearDirty } = useDirtyFlags();
   const updating = upd.sid === id ? upd.thread : null;
   const flash = fl.sid === id ? fl.text : null;
@@ -257,8 +259,8 @@ function SwimmerFeedbackSplit({ editable }: { editable: boolean }) {
   // savedFor: the swimmer the save was for. A save that finishes after you've moved on
   // must not touch the swimmer now open.
   const onSaved = (text: string, savedFor: string, run: number) => {
-    if (savedFor !== id || run !== formRunNow.current) return;
-    setDirty("form", false); setFl({ sid: id, text }); setUpdating(null); setFormRun(n => n + 1); setTab("history"); toTop();
+    if (savedFor !== idNow.current || run !== formRunNow.current) return;
+    setDirty("form", false); setFl({ sid: savedFor, text }); setUpdating(null); setFormRun(n => n + 1); setTab("history"); toTop();
   };
 
   return (
