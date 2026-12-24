@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
@@ -24,21 +24,11 @@ import { useArrowSelect } from "../lib/useArrowSelect";
 
 type Mode = "swimmers" | "squads";
 
-// Whether a feedback form or AI parent update holds unsaved work, wherever it is on
-// screen. While it does, the layout doesn't switch between phone and side-by-side
-// (e.g. an iPad rotating), because that would remount the form and lose the text.
-const unsaved = { value: false, subs: new Set<() => void>() };
-function setUnsaved(v: boolean) {
-  if (unsaved.value === v) return;
-  unsaved.value = v;
-  unsaved.subs.forEach(f => f());
-}
-/** Tracks unsaved work in this view's form and parent update, and reports it to `unsaved`. */
+/** Tracks unsaved work in the side-by-side view's form and parent update. */
 function useDirtyFlags() {
   const flags = useRef({ form: false, update: false });
-  const set = (kind: "form" | "update", v: boolean) => { flags.current[kind] = v; setUnsaved(flags.current.form || flags.current.update); };
-  const clear = () => { flags.current = { form: false, update: false }; setUnsaved(false); };
-  useEffect(() => () => setUnsaved(false), []);
+  const set = (kind: "form" | "update", v: boolean) => { flags.current[kind] = v; };
+  const clear = () => { flags.current = { form: false, update: false }; };
   return { flags, set, clear };
 }
 
@@ -52,12 +42,7 @@ export function Feedback() {
   const setMode = (m: Mode) => { const p = new URLSearchParams(params); m === "squads" ? p.set("mode", "squads") : p.delete("mode"); setParams(p, { replace: true }); scrollTo(0, 0); };
   // A-123 part 3: on screens 1280px and wider, coaches get the swimmer list beside the
   // feedback pane. Parents and swimmers keep the single-column view.
-  const wideNow = useMinWidth(1280);
-  const [, rerender] = useReducer((x: number) => x + 1, 0);
-  useEffect(() => { unsaved.subs.add(rerender); return () => { unsaved.subs.delete(rerender); }; }, []);
-  const latched = useRef(wideNow);
-  if (!unsaved.value) latched.current = wideNow;
-  const wide = latched.current;
+  const wide = useMinWidth(1280);
   const split = wide && squadsAllowed && mode === "swimmers";
 
   if (level === "N") {
@@ -107,7 +92,6 @@ function SwimmerFeedback({ editable }: { editable: boolean }) {
   const [tab, setTab] = useState<Tab>("pick");
   const [updating, setUpdating] = useState<Thread | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
-  const dirtyFlags = useDirtyFlags();
 
   const squads = useQuery({ queryKey: ["fb_squads", club], enabled: !!club, queryFn: () => loadSquadNames(club!) });
   const swimmers = useQuery({ queryKey: ["fb_swimmers", club, squad], enabled: !!club, queryFn: () => loadFbSwimmers(club!, squad || null) });
@@ -170,12 +154,11 @@ function SwimmerFeedback({ editable }: { editable: boolean }) {
           flash={flash} onClear={clearSwimmer} onUpdate={editable ? startUpdate : undefined} />
       )}
 
-      {tab === "update" && swimmer && aiUpdates && <ParentUpdates key={swimmer.id} swimmer={swimmer} history={rows} onDirtyChange={d => dirtyFlags.set("update", d)} />}
+      {tab === "update" && swimmer && aiUpdates && <ParentUpdates key={swimmer.id} swimmer={swimmer} history={rows} />}
 
       {tab === "form" && swimmer && editable && (
         <SwimmerForm key={swimmer.id + (updating?.id ?? "")} swimmer={swimmer} history={rows} updating={updating}
-          initialPlan={params.get("plan") ?? ""} onCancelUpdate={() => setUpdating(null)} onSaved={onSaved} onClear={clearSwimmer}
-          onDirtyChange={d => dirtyFlags.set("form", d)} />
+          initialPlan={params.get("plan") ?? ""} onCancelUpdate={() => setUpdating(null)} onSaved={onSaved} onClear={clearSwimmer} />
       )}
     </>
   );
@@ -201,7 +184,12 @@ function SwimmerFeedbackSplit({ editable }: { editable: boolean }) {
   // changes any other way (browser Back), they don't carry over.
   const [upd, setUpd] = useState<{ sid?: string; thread: Thread | null }>({ thread: null });
   const [fl, setFl] = useState<{ sid?: string; text: string | null }>({ text: null });
-  const [formRun, setFormRun] = useState(0); // remounts the form after a save, so it starts empty
+  // Each form gets a run number: bumped after a save (so it starts empty), on "Discard",
+  // and when the swimmer changes. A save that finishes after you've moved on carries the
+  // old run number and is ignored here (the entry is still saved for its own swimmer).
+  const [formRun, setFormRun] = useState(0);
+  const formRunNow = useRef(formRun);
+  formRunNow.current = formRun;
   const { flags: dirty, set: setDirty, clear: clearDirty } = useDirtyFlags();
   const updating = upd.sid === id ? upd.thread : null;
   const flash = fl.sid === id ? fl.text : null;
@@ -231,7 +219,7 @@ function SwimmerFeedbackSplit({ editable }: { editable: boolean }) {
   // instead of swapping swimmers underneath a half-written entry.
   const open = (sid: string | null) => {
     if ((sid ?? undefined) === id || !okToLeave()) return;
-    setUpd({ thread: null }); setFl({ text: null });
+    setUpd({ thread: null }); setFl({ text: null }); setFormRun(n => n + 1);
     // First pick opens History; moving between swimmers keeps the tab you're on.
     if (!id || !sid) setTab("history");
     const p = new URLSearchParams(params);
@@ -268,8 +256,8 @@ function SwimmerFeedbackSplit({ editable }: { editable: boolean }) {
   };
   // savedFor: the swimmer the save was for. A save that finishes after you've moved on
   // must not touch the swimmer now open.
-  const onSaved = (text: string, savedFor: string) => {
-    if (savedFor !== id) return;
+  const onSaved = (text: string, savedFor: string, run: number) => {
+    if (savedFor !== id || run !== formRunNow.current) return;
     setDirty("form", false); setFl({ sid: id, text }); setUpdating(null); setFormRun(n => n + 1); setTab("history"); toTop();
   };
 
@@ -354,7 +342,7 @@ function SwimmerFeedbackSplit({ editable }: { editable: boolean }) {
             </div>
             {editable && (
               <div hidden={tab !== "form"}>
-                <SwimmerForm key={swimmer.id + (updating?.id ?? "") + ":" + formRun} swimmer={swimmer} history={rows} updating={updating}
+                <SwimmerForm key={swimmer.id + (updating?.id ?? "") + ":" + formRun} run={formRun} swimmer={swimmer} history={rows} updating={updating}
                   initialPlan={params.get("plan") ?? ""} onCancelUpdate={() => {
                     if (dirty.current.form && !confirm("Discard what you've written and start a new entry?")) return;
                     setDirty("form", false); setUpdating(null); setFormRun(n => n + 1);
@@ -465,10 +453,10 @@ function SwimmerHistory({ swimmer, rows, loading, error, flash, onClear, onUpdat
 // ---------------------------------------------------------------------------
 // Form
 // ---------------------------------------------------------------------------
-function SwimmerForm({ swimmer, history, updating, initialPlan, onCancelUpdate, onSaved, onClear, inPane, onDirtyChange }: {
+function SwimmerForm({ swimmer, history, updating, initialPlan, onCancelUpdate, onSaved, onClear, inPane, onDirtyChange, run = 0 }: {
   swimmer: SwimmerLite; history: FbEntry[]; updating: Thread | null; initialPlan: string;
-  onCancelUpdate: () => void; onSaved: (msg: string, savedFor: string) => void; onClear: () => void;
-  inPane?: boolean; onDirtyChange?: (dirty: boolean) => void;
+  onCancelUpdate: () => void; onSaved: (msg: string, savedFor: string, run: number) => void; onClear: () => void;
+  inPane?: boolean; onDirtyChange?: (dirty: boolean) => void; run?: number;
 }) {
   const { session } = useAuth();
   const { club } = useClub();
@@ -522,8 +510,7 @@ function SwimmerForm({ swimmer, history, updating, initialPlan, onCancelUpdate, 
   const dirtyCb = useRef(onDirtyChange);
   dirtyCb.current = onDirtyChange;
   useEffect(() => { dirtyCb.current?.(isDirty); }, [isDirty]);
-  const mounted = useRef(true);
-  useEffect(() => () => { mounted.current = false; dirtyCb.current?.(false); }, []);
+  useEffect(() => () => dirtyCb.current?.(false), []);
 
   const criteria = useQuery({ queryKey: ["fb_criteria", category], enabled: !!category, queryFn: () => loadCriteria(category) });
   const plans = useQuery({ queryKey: ["att_plans", club], enabled: !!club, queryFn: () => loadPlanOptions(club!) });
@@ -551,10 +538,9 @@ function SwimmerForm({ swimmer, history, updating, initialPlan, onCancelUpdate, 
       await qc.invalidateQueries({ queryKey: ["fb_history", swimmer.id] });
       qc.invalidateQueries({ queryKey: ["fb_recent"] });
       qc.invalidateQueries({ queryKey: ["home_stats"] });
-      if (!mounted.current) return; // saved, but you've moved to another swimmer
       onSaved(r === "queued"
         ? `Saved on this phone — will sync when you're back online (dated ${fmtDate(date)}).`
-        : draft.threadId ? `Update added to the string — dated ${fmtDate(date)}.` : `Saved — dated ${fmtDate(date)}.`, swimmer.id);
+        : draft.threadId ? `Update added to the string — dated ${fmtDate(date)}.` : `Saved — dated ${fmtDate(date)}.`, swimmer.id, run);
     } catch (e) {
       setMsg({ text: "Save failed — " + (e as Error).message, error: true });
     } finally {
