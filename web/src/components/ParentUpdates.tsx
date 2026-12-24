@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
 import { useClub } from "../club/ClubProvider";
@@ -15,7 +15,7 @@ import { EntryBody } from "./feedbackParts";
 
 const STATUS_LABEL: Record<string, string> = { draft: "Draft", approved: "Approved", withdrawn: "Withdrawn" };
 
-export function ParentUpdates({ swimmer, history }: { swimmer: SwimmerLite; history: FbEntry[] }) {
+export function ParentUpdates({ swimmer, history, onDirtyChange }: { swimmer: SwimmerLite; history: FbEntry[]; onDirtyChange?: (dirty: boolean) => void }) {
   const { session } = useAuth();
   const { club } = useClub();
   const qc = useQueryClient();
@@ -35,6 +35,11 @@ export function ParentUpdates({ swimmer, history }: { swimmer: SwimmerLite; hist
   const checks = (current?.draft ?? ai?.draft)?.coach_checks ?? [];
   const editing = !!ai || current?.status === "draft";
   const dirty = current ? text !== current.text : !!ai;
+  // A-123 part 3: the Feedback list asks before switching swimmer while a draft is unsaved.
+  const dirtyCb = useRef(onDirtyChange);
+  dirtyCb.current = onDirtyChange;
+  useEffect(() => { dirtyCb.current?.(dirty); }, [dirty]);
+  useEffect(() => () => dirtyCb.current?.(false), []);
 
   async function draftWithAI() {
     setBusy("ai"); setMsg(null); setCurrent(null);

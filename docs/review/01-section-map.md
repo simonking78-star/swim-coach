@@ -37,6 +37,7 @@ Roadmap section numbers (S1–S17) match the roadmap PDF *Coach Tools: path to c
 - **Migrations:** `squad_feedback`, `swimmer_feedback_remedial_drills`, `squad_feedback_multiple_remedial_drills`, `a159_feedback_digests`, `a156_ai_gateway`
 - **Access:** feedback: superadmin E, club_admin E, head_coach E, coach SE, parent CR, swimmer CR
 - **Rules:** stroke labels come from the lookup. AI turns coach feedback into simple parent messages, which a coach approves before release. Text sent to AI goes through `_redact.ts`. Parents and swimmers see only their own record.
+- **Layout:** at 1280px+ coaches (not CR) get the swimmer list beside the feedback pane (A-123 part 3, `SwimmerFeedbackSplit`); the open swimmer is `?swimmer=<id>`, ↑/↓ via `useArrowSelect`, unsaved form or parent update asks before switching. `/feedback` is a wide page; non-split views cap at 1016px with `.fb-narrow`.
 - **Check especially:** `ParentUpdates` and digests depend on `feedback_digests`, which is **not in production** (see known issues). Remedial drill links to `drills_library`. Media storage policies (feedback media bucket). Parent CR scope.
 - **Roadmap:** S12. A-159 to A-163.
 

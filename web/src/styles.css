@@ -1994,3 +1994,15 @@ table.data thead th.own { color: #9B1C17; }
   .pane-layout.split .filter-fields .field-pair { display: grid; flex: 1 1 100%; }
   .pane-detail.plan-pane > .card, .pane-detail.plan-pane > .pane-close { max-width: 760px; }
 }
+
+/* A-123 part 3: Feedback list beside the pane. Feedback is a "wide" page so the split
+   has room; every other Feedback view keeps the medium width (1080px less padding). */
+@media (min-width: 900px) { .fb-narrow { max-width: 1016px; } }
+@media (min-width: 1920px) { .fb-narrow { margin-inline: auto; } }
+.fb-split .fb-mode { max-width: 340px; }
+.fb-pane-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.fb-pane-head h2 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fb-pane-hint { margin: 0 0 10px; }
+.fb-pane > .fb-pane-head, .fb-pane > .step-tabs, .fb-pane > div > .card, .fb-pane > .card, .fb-pane > .fb-pane-hint, .fb-pane > .pane-close { max-width: 760px; }
+.fb-pane .fb-form { max-width: none; }
+.pane-layout.split .roster .link-btn { text-align: left; padding: 0; font: inherit; }

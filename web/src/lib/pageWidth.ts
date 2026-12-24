@@ -16,6 +16,9 @@ const RULES: [RegExp, PageWidth][] = [
   [/^\/season\/.+/, "medium"],
   [/^\/sessions\/.+/, "medium"],
   [/^\/measures\/results$/, "wide"],
+  // Feedback is wide so coaches get the list beside the pane at 1280px+ (A-123 part 3);
+  // its other views keep the medium width with .fb-narrow.
+  [/^\/feedback$/, "wide"],
   [/^\/(attendance|feedback|admin|measures|tests)(\/|$)/, "medium"]
 ];
 
