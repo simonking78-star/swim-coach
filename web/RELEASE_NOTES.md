@@ -2,6 +2,22 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Feedback list and swimmer side by side on a computer (A-123 part 3)
+- **On screens 1280px and wider, Feedback → Swimmers keeps the swimmer list on the left** (search, squad filter, name and squad) and shows the chosen swimmer's History, Stroke / skill and Parent update tabs on the right. With nobody chosen, the right-hand side shows "Recently logged".
+- **↑ and ↓ move to the next or previous swimmer** and keep the tab you're on, so you can write up a squad one swimmer after another. Changing the squad filter or search no longer closes the swimmer you have open.
+- **Less risk of losing a half-written entry.** Looking at History doesn't clear the form. Moving to another swimmer, closing, or starting an update from History asks "Discard the unsaved entry…?" first, including when you have only changed the status of a string. An unsaved AI parent update is protected the same way. Leaving Feedback for another page, switching to Squads, or turning a tablet so the screen crosses 1280px doesn't ask yet.
+- **Links still work:** "Feedback" from a swimmer's profile opens with that swimmer selected, and links from a register still pick the session plan. Phones, smaller screens, parents and Squads mode are unchanged.
+
+## Unreleased — Session plans list and plan side by side on a computer (A-123 part 2)
+- **On screens 1280px and wider, opening a session plan keeps the list on the left** and shows the plan on the right. ↑ and ↓ move through the plans; "Close ✕" returns to the full list.
+- **Links to a plan still work**, including older plans (the list switches to all dates to show them). Phones, and plans opened from Timetables, Season or the archive, still open as a full page.
+
+## Unreleased — Edit forms open at the side on a computer (A-124 part 1)
+- **From 900px wide, the drill, club term and season board editors open as a panel on the right** instead of a box in the middle, so the page behind stays visible. Closing with unsaved changes asks "Discard changes?" first.
+
+## Unreleased — Keyboard shortcuts (A-130 part 1)
+- **On a computer:** "/" jumps to the page's search box, "n" starts a new item where the page has a New button you're allowed to use, Esc leaves the search box, and "?" lists the shortcuts. Nothing fires while you're typing. Turn them off in Settings if you prefer.
+
 ## Unreleased — Swimmers list and profile side by side on a computer (A-123 part 1)
 - **On screens 1280px and wider, opening a swimmer keeps the list on the left** (name, squad and age) and shows their profile on the right. Your search and filters stay as they were, and the list isn't reloaded each time.
 - **↑ and ↓ move to the next or previous swimmer** in the list (not while typing, except in the search box, and not while a dialog is open or you're working inside the profile). "Close ✕" returns to the full table with your chosen columns.
