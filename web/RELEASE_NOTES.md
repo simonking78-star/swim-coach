@@ -5,6 +5,13 @@ The version shown in the app footer comes from `package.json`. Bump it when a re
 ## Unreleased — "/" reaches more search boxes (A-209)
 - **Pressing / now goes to the swimmer search** on Compare swimmers, on a swimmer's profile ("Find another swimmer…"), and in Admin and Data protection where you pick a swimmer by name. On Compare it goes to whichever swimmer box is still empty. Nothing else changes, and shortcuts still never fire while you're typing.
 
+## Unreleased — Register redesign
+- **Tick list has separate Out and In buttons** for each swimmer, so one tap sets the mark. Excused, part session, lane, distance and note are behind the three dots.
+- **Finish session stays at the bottom of the screen**, with "Mark all … in" beside it. It now says how many swimmers aren't marked and that finishing will mark them out.
+- **Card swipe shows the last swimmer marked** with a Change button, in place of "Previous".
+- **Hours trained and distance swum are on the Session complete screen only.** They're still recorded in the same way.
+- **Fix:** reloading the page part-way through a register now brings the register back, instead of returning to set-up.
+
 ## Unreleased — Feedback list and swimmer side by side on a computer (A-123 part 3)
 - **On screens 1280px and wider, Feedback → Swimmers keeps the swimmer list on the left** (search, squad filter, name and squad) and shows the chosen swimmer's History, Stroke / skill and Parent update tabs on the right. With nobody chosen, the right-hand side shows "Recently logged".
 - **↑ and ↓ move to the next or previous swimmer** and keep the tab you're on, so you can write up a squad one swimmer after another. Changing the squad filter or search no longer closes the swimmer you have open.
