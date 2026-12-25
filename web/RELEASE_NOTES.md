@@ -3,9 +3,10 @@
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
 ## Unreleased — Feedback asks before you leave with unsaved work (A-123 part 4)
-- **Leaving Feedback with a half-written entry or an unsaved AI parent update now asks "Discard the unsaved entry for <name>?"** first. This covers the menu, links to other pages, switching to Squads, and closing or reloading the tab (the browser asks there). Choose Cancel to stay and keep what you've written.
-- Works on phones as well as the side-by-side view on a computer. Nothing asks when there is nothing unsaved or straight after a save.
-- **Still not covered:** the browser's Back button, and a tablet turned so the screen crosses 1280px.
+- **Leaving Feedback with a half-written entry or an unsaved AI parent update now asks "Discard the unsaved entry for <name>?"** first. This covers the menu (including "Feedback" itself on a computer, which would close the open swimmer), links to other pages, switching to Squads, signing out, and closing or reloading the tab (the browser asks there). Choose Cancel to stay and keep what you've written; on a phone the menu closes so you're straight back at the form.
+- **On phones, moving to another step** (History, Swimmer, Parent update) **or tapping "Change"** with something unsaved now asks too. Before, the text was lost without a word.
+- Nothing asks when there is nothing unsaved or straight after a save.
+- **Still not covered:** the browser's Back button, changing club, and a tablet turned so the screen crosses 1280px. Some phone browsers (notably iPhone Safari) may not show the close-or-reload prompt.
 
 ## Unreleased — Feedback list and swimmer side by side on a computer (A-123 part 3)
 - **On screens 1280px and wider, Feedback → Swimmers keeps the swimmer list on the left** (search, squad filter, name and squad) and shows the chosen swimmer's History, Stroke / skill and Parent update tabs on the right. With nobody chosen, the right-hand side shows "Recently logged".

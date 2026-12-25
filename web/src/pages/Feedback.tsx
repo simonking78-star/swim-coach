@@ -96,11 +96,22 @@ function SwimmerFeedback({ editable }: { editable: boolean }) {
   const [flash, setFlash] = useState<string | null>(null);
   // A-123 part 4: leaving Feedback with a half-written entry or parent update asks first.
   const { flags: dirty, set: setDirty, clear: clearDirty } = useDirtyFlags();
-  useLeaveGuard(() => {
+  const leaveMessage = () => {
     const d = dirty.current;
     if (!d.form && !d.update) return null;
     return `Discard the unsaved ${d.form ? "entry" : "parent update"} for ${swimmer?.full_name ?? "this swimmer"}?`;
-  }, clearDirty);
+  };
+  useLeaveGuard(leaveMessage, clearDirty);
+  // On phones only the current step is mounted, so leaving the step (or changing
+  // swimmer) loses what's in it: ask first.
+  const okToLeaveStep = () => {
+    const m = leaveMessage();
+    if (!m) return true;
+    if (!confirm(m)) return false;
+    clearDirty();
+    return true;
+  };
+  const changeSwimmer = () => { if (okToLeaveStep()) clearSwimmer(); };
 
   const squads = useQuery({ queryKey: ["fb_squads", club], enabled: !!club, queryFn: () => loadSquadNames(club!) });
   const swimmers = useQuery({ queryKey: ["fb_swimmers", club, squad], enabled: !!club, queryFn: () => loadFbSwimmers(club!, squad || null) });
@@ -131,7 +142,7 @@ function SwimmerFeedback({ editable }: { editable: boolean }) {
     <>
       <StepTabs<Tab>
         value={tab}
-        onChange={t => { setTab(t); scrollTo(0, 0); }}
+        onChange={t => { if (t === tab || !okToLeaveStep()) return; setTab(t); scrollTo(0, 0); }}
         tabs={[
           { key: "pick", label: "Swimmer", num: 1 },
           { key: "history", label: "History", badge: rows.length, disabled: !swimmer },
@@ -151,7 +162,7 @@ function SwimmerFeedback({ editable }: { editable: boolean }) {
               {(squads.data ?? []).map(n => <option key={n} value={n}>{n}</option>)}
             </select>
             {swimmer
-              ? <SelectedPill swimmer={swimmer} onClear={clearSwimmer} />
+              ? <SelectedPill swimmer={swimmer} onClear={changeSwimmer} />
               : <SwimmerSearch swimmers={swimmers.data ?? []} loading={swimmers.isLoading} onPick={pick} />}
           </div>
           {!swimmer && club && <RecentSwimmerFeedback club={club} onOpen={id => { const s = swimmers.data?.find(x => x.id === id); if (s) pick(s); }} />}
@@ -160,14 +171,14 @@ function SwimmerFeedback({ editable }: { editable: boolean }) {
 
       {tab === "history" && swimmer && (
         <SwimmerHistory swimmer={swimmer} rows={rows} loading={history.isLoading} error={history.error as Error | null}
-          flash={flash} onClear={clearSwimmer} onUpdate={editable ? startUpdate : undefined} />
+          flash={flash} onClear={changeSwimmer} onUpdate={editable ? startUpdate : undefined} />
       )}
 
       {tab === "update" && swimmer && aiUpdates && <ParentUpdates key={swimmer.id} swimmer={swimmer} history={rows} onDirtyChange={d => setDirty("update", d)} />}
 
       {tab === "form" && swimmer && editable && (
         <SwimmerForm key={swimmer.id + (updating?.id ?? "")} swimmer={swimmer} history={rows} updating={updating}
-          initialPlan={params.get("plan") ?? ""} onCancelUpdate={() => setUpdating(null)} onSaved={onSaved} onClear={clearSwimmer} onDirtyChange={d => setDirty("form", d)} />
+          initialPlan={params.get("plan") ?? ""} onCancelUpdate={() => setUpdating(null)} onSaved={onSaved} onClear={changeSwimmer} onDirtyChange={d => setDirty("form", d)} />
       )}
     </>
   );
@@ -230,7 +241,7 @@ function SwimmerFeedbackSplit({ editable }: { editable: boolean }) {
     return true;
   };
   // Leaving Feedback (menu, links, closing the tab) asks the same question.
-  useLeaveGuard(leaveMessage, clearDirty);
+  useLeaveGuard(leaveMessage, clearDirty, true);
   const toTop = () => paneRef.current?.scrollTo(0, 0);
   // Choosing a swimmer replaces the history entry, so browser Back leaves Feedback
   // instead of swapping swimmers underneath a half-written entry.
