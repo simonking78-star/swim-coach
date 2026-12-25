@@ -21,6 +21,7 @@ import { ParentUpdates } from "../components/ParentUpdates";
 import { clubIdOf } from "../lib/clubs";
 import { useMinWidth } from "../lib/device";
 import { useArrowSelect } from "../lib/useArrowSelect";
+import { confirmLeave, useLeaveGuard } from "../lib/leaveGuard";
 
 type Mode = "swimmers" | "squads";
 
@@ -39,7 +40,8 @@ export function Feedback() {
   const mode: Mode = params.get("mode") === "squads" ? "squads" : "swimmers";
   // Parents and swimmers (CR) only read their own record: no squad mode.
   const squadsAllowed = level !== "CR" && level !== "N";
-  const setMode = (m: Mode) => { const p = new URLSearchParams(params); m === "squads" ? p.set("mode", "squads") : p.delete("mode"); setParams(p, { replace: true }); scrollTo(0, 0); };
+  // A-123 part 4: switching to Squads asks before an unsaved entry is lost.
+  const setMode = (m: Mode) => { if (m === mode || !confirmLeave()) return; const p = new URLSearchParams(params); m === "squads" ? p.set("mode", "squads") : p.delete("mode"); setParams(p, { replace: true }); scrollTo(0, 0); };
   // A-123 part 3: on screens 1280px and wider, coaches get the swimmer list beside the
   // feedback pane. Parents and swimmers keep the single-column view.
   const wide = useMinWidth(1280);
@@ -92,6 +94,13 @@ function SwimmerFeedback({ editable }: { editable: boolean }) {
   const [tab, setTab] = useState<Tab>("pick");
   const [updating, setUpdating] = useState<Thread | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  // A-123 part 4: leaving Feedback with a half-written entry or parent update asks first.
+  const { flags: dirty, set: setDirty, clear: clearDirty } = useDirtyFlags();
+  useLeaveGuard(() => {
+    const d = dirty.current;
+    if (!d.form && !d.update) return null;
+    return `Discard the unsaved ${d.form ? "entry" : "parent update"} for ${swimmer?.full_name ?? "this swimmer"}?`;
+  }, clearDirty);
 
   const squads = useQuery({ queryKey: ["fb_squads", club], enabled: !!club, queryFn: () => loadSquadNames(club!) });
   const swimmers = useQuery({ queryKey: ["fb_swimmers", club, squad], enabled: !!club, queryFn: () => loadFbSwimmers(club!, squad || null) });
@@ -154,11 +163,11 @@ function SwimmerFeedback({ editable }: { editable: boolean }) {
           flash={flash} onClear={clearSwimmer} onUpdate={editable ? startUpdate : undefined} />
       )}
 
-      {tab === "update" && swimmer && aiUpdates && <ParentUpdates key={swimmer.id} swimmer={swimmer} history={rows} />}
+      {tab === "update" && swimmer && aiUpdates && <ParentUpdates key={swimmer.id} swimmer={swimmer} history={rows} onDirtyChange={d => setDirty("update", d)} />}
 
       {tab === "form" && swimmer && editable && (
         <SwimmerForm key={swimmer.id + (updating?.id ?? "")} swimmer={swimmer} history={rows} updating={updating}
-          initialPlan={params.get("plan") ?? ""} onCancelUpdate={() => setUpdating(null)} onSaved={onSaved} onClear={clearSwimmer} />
+          initialPlan={params.get("plan") ?? ""} onCancelUpdate={() => setUpdating(null)} onSaved={onSaved} onClear={clearSwimmer} onDirtyChange={d => setDirty("form", d)} />
       )}
     </>
   );
@@ -208,14 +217,20 @@ function SwimmerFeedbackSplit({ editable }: { editable: boolean }) {
   const t = q.trim().toLowerCase();
   const shown = all.filter(s => (!squad || s.squad === squad) && (!t || s.full_name.toLowerCase().includes(t)));
 
-  const okToLeave = () => {
+  const leaveMessage = () => {
     const d = dirty.current;
-    if (!d.form && !d.update) return true;
-    const what = d.form ? "entry" : "parent update";
-    if (!confirm(`Discard the unsaved ${what} for ${swimmer?.full_name ?? "this swimmer"}?`)) return false;
+    if (!d.form && !d.update) return null;
+    return `Discard the unsaved ${d.form ? "entry" : "parent update"} for ${swimmer?.full_name ?? "this swimmer"}?`;
+  };
+  const okToLeave = () => {
+    const m = leaveMessage();
+    if (!m) return true;
+    if (!confirm(m)) return false;
     clearDirty();
     return true;
   };
+  // Leaving Feedback (menu, links, closing the tab) asks the same question.
+  useLeaveGuard(leaveMessage, clearDirty);
   const toTop = () => paneRef.current?.scrollTo(0, 0);
   // Choosing a swimmer replaces the history entry, so browser Back leaves Feedback
   // instead of swapping swimmers underneath a half-written entry.

@@ -2,10 +2,15 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Feedback asks before you leave with unsaved work (A-123 part 4)
+- **Leaving Feedback with a half-written entry or an unsaved AI parent update now asks "Discard the unsaved entry for <name>?"** first. This covers the menu, links to other pages, switching to Squads, and closing or reloading the tab (the browser asks there). Choose Cancel to stay and keep what you've written.
+- Works on phones as well as the side-by-side view on a computer. Nothing asks when there is nothing unsaved or straight after a save.
+- **Still not covered:** the browser's Back button, and a tablet turned so the screen crosses 1280px.
+
 ## Unreleased — Feedback list and swimmer side by side on a computer (A-123 part 3)
 - **On screens 1280px and wider, Feedback → Swimmers keeps the swimmer list on the left** (search, squad filter, name and squad) and shows the chosen swimmer's History, Stroke / skill and Parent update tabs on the right. With nobody chosen, the right-hand side shows "Recently logged".
 - **↑ and ↓ move to the next or previous swimmer** and keep the tab you're on, so you can write up a squad one swimmer after another. Changing the squad filter or search no longer closes the swimmer you have open.
-- **Less risk of losing a half-written entry.** Looking at History doesn't clear the form. Moving to another swimmer, closing, or starting an update from History asks "Discard the unsaved entry…?" first, including when you have only changed the status of a string. An unsaved AI parent update is protected the same way. Leaving Feedback for another page, switching to Squads, or turning a tablet so the screen crosses 1280px doesn't ask yet.
+- **Less risk of losing a half-written entry.** Looking at History doesn't clear the form. Moving to another swimmer, closing, or starting an update from History asks "Discard the unsaved entry…?" first, including when you have only changed the status of a string. An unsaved AI parent update is protected the same way. (Part 4 below adds leaving the page and switching to Squads.)
 - **Links still work:** "Feedback" from a swimmer's profile opens with that swimmer selected, and links from a register still pick the session plan. Phones, smaller screens, parents and Squads mode are unchanged.
 
 ## Unreleased — Session plans list and plan side by side on a computer (A-123 part 2)

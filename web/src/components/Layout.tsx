@@ -13,6 +13,7 @@ import { SendFeedback } from "./SendFeedback";
 import { AccountMenu } from "./AccountMenu";
 import { ShortcutHelp } from "./ShortcutHelp";
 import { useShortcuts } from "../lib/useShortcuts";
+import { useLinkGuard } from "../lib/leaveGuard";
 import { IdleGuard } from "./IdleGuard";
 import { ClubPicker } from "../club/ClubPicker";
 import { readNavCollapsed, writeNavCollapsed } from "../lib/device";
@@ -26,6 +27,7 @@ export function Layout() {
   const [keysOpen, setKeysOpen] = useState(false);
   const openKeys = useCallback(() => setKeysOpen(true), []);
   useShortcuts(openKeys);
+  useLinkGuard();
   const [collapsed, setCollapsed] = useState(readNavCollapsed);
   const { club } = useClub();
   const uid = session?.user.id;
