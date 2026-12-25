@@ -221,7 +221,7 @@ function SwitchSwimmer({ currentId, onPick }: { currentId?: string; onPick: (id:
   return (
     <div className="search-box switch">
       <label htmlFor="swp-search" className="sr-only">Find another swimmer</label>
-      <input id="swp-search" type="search" placeholder="Find another swimmer…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+      <input id="swp-search" data-shortcut="search" type="search" placeholder="Find another swimmer…" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
       {t && (
         <ul className="search-results">
           {hits.length === 0 && <li className="dim">No matches</li>}

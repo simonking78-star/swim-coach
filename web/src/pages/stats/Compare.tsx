@@ -203,7 +203,7 @@ function SwimmerPicker({ id, sel, onPick, onClear, candidates, exclude, appClub,
   return (
     <div className="search-box">
       <label htmlFor={id} className="sr-only">{placeholder}</label>
-      <input id={id} type="search" autoComplete="off" placeholder={disabled ? "Loading…" : placeholder} disabled={disabled} value={q} onChange={e => setQ(e.target.value)} />
+      <input id={id} data-shortcut="search" type="search" autoComplete="off" placeholder={disabled ? "Loading…" : placeholder} disabled={disabled} value={q} onChange={e => setQ(e.target.value)} />
       {t && (
         <ul className="search-results">
           {hits.length === 0 && <li className="dim">No swimmers with this event in the window</li>}
