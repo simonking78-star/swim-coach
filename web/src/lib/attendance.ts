@@ -146,13 +146,6 @@ export function markLabel(s: Pick<AttSwimmer, "status" | "minutes_attended">): s
   return `${s.minutes_attended || 0}m`;
 }
 
-/** Tick-list tap cycle: unmarked/In/partial → Out → Excused → In. */
-export function nextTickStatus(cur: AttStatus | null): AttStatus {
-  if (cur === null || cur === "in" || cur === "partial") return "out";
-  if (cur === "out") return "excused";
-  return "in";
-}
-
 // ---------------------------------------------------------------------------
 // Loading
 // ---------------------------------------------------------------------------

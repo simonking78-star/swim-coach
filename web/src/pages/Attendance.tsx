@@ -8,7 +8,7 @@ import { canEdit, LEVEL_NOTE, sectionLevel } from "../lib/access";
 import { loadAwardSquads, sessionKey } from "../lib/awards";
 import {
   POOLS, WHOLE_CLUB, applyMark, searchGuests, type GuestCandidate, coachName, loadPlanDistance, totalDistance, fmtDay, loadPlanOptions, loadRegister, loadSquadNames, logEvent,
-  loadSlots, markLabel, minutesBetween, nextTickStatus, saveMark, tally, todayLocal,
+  loadSlots, markLabel, minutesBetween, saveMark, tally, todayLocal,
   type AttSession, type MarkExtras, type AttStatus, type AttSwimmer, type Pool, type SaveResult, type Slot
 } from "../lib/attendance";
 
@@ -23,6 +23,7 @@ const writeStored = (v: { session: AttSession; stage: "mark" | "done" } | null) 
 
 export function Attendance() {
   const { access } = useAuth();
+  const { club } = useClub();
   const level = sectionLevel(access, "attendance");
   const stored = useMemo(readStored, []);
   const [session, setSession] = useState<AttSession | null>(stored?.session ?? null);
@@ -31,11 +32,14 @@ export function Attendance() {
   const [reloading, setReloading] = useState(!!stored);
 
   // Re-open a register after a reload.
+  // Waits for the club list: club ids can't be looked up before it has loaded.
+  const reopened = useRef(false);
   useEffect(() => {
-    if (!stored) return;
+    if (!stored || !club || reopened.current) return;
+    reopened.current = true;
     loadRegister(stored.session).then(setSwimmers).catch(() => { setStage("setup"); setSession(null); writeStored(null); })
       .finally(() => setReloading(false));
-  }, [stored]);
+  }, [stored, club]);
 
   const start = (s: AttSession, list: AttSwimmer[]) => {
     setSession(s); setSwimmers(list); setStage("mark"); writeStored({ session: s, stage: "mark" });
@@ -205,7 +209,7 @@ function Setup({ onStart }: { onStart: (s: AttSession, list: AttSwimmer[]) => vo
           <button type="button" className={"seg-btn" + (mode === "tick" ? " on" : "")} aria-pressed={mode === "tick"} onClick={() => setMode("tick")}>Tick list</button>
         </div>
       </fieldset>
-      <p className="hint">Swipe: right = In, left = Out. Tick list: tap a swimmer's mark to change it. Either way, every change is saved at once with its own time stamp.</p>
+      <p className="hint">Swipe: right = In, left = Out. Tick list: tap In or Out beside each name. Either way, every change is saved at once with its own time stamp.</p>
 
       <button className="btn primary wide" onClick={startMarking} disabled={busy}>{busy ? "Loading…" : "Start marking"}</button>
       {msg && <p className={"msg" + (msg.error ? " error" : " dim")} role={msg.error ? "alert" : "status"}>{msg.text}</p>}
@@ -293,30 +297,17 @@ function Register({ session, swimmers, setSwimmers, setSession, onFinish }: Regi
     <div className="card att-register">
       <p className="session-line">{sessionLine(session)}</p>
 
-      <div className="att-bar">
-        <p className="att-counts" aria-live="polite">
-          <b>{counts.in}</b> In · <b>{counts.partial}</b> partial · <b>{counts.out}</b> Out · <b>{counts.excused}</b> Excused
-          {counts.unmarked > 0 && <> · <b>{counts.unmarked}</b> unmarked</>}
+      <div className="reg-head">
+        <p className="reg-progress">
+          <strong>{swimmers.length - counts.unmarked} of {swimmers.length} marked</strong>
+          {counts.pct !== null && <span className="dim" title="Excused and unmarked swimmers aren't counted">{counts.pct}% here so far</span>}
         </p>
-        <span className="att-pct" title="Attendance for this session (Excused not counted)">{counts.pct === null ? "—" : `${counts.pct}%`}</span>
-        <span className="att-hours" title="Swimmer-hours trained so far in this session">{counts.hours} h</span>
-        <button type="button" className="btn small" onClick={allIn} disabled={counts.unmarked === 0}>All In</button>
-      </div>
-      <p className="att-dist" aria-live="polite">
-        Distance: <b>{totalDistance(swimmers).toLocaleString()} m</b> swum in total
-        {session.plannedDistance != null
-          ? <> · plan {session.plannedDistance.toLocaleString()} m each</>
-          : <> · <span className="dim">no plan linked — enter distances by hand</span></>}
-      </p>
-
-      <div className="att-add">
-        <button type="button" className="btn small" aria-expanded={addOpen} onClick={() => setAddOpen(o => !o)}>+ Add swimmer from another squad</button>
-        {addOpen && <AddGuests club={session.club} present={swimmers.map(s => s.id)} onAdd={addGuests} onClose={() => setAddOpen(false)} />}
-      </div>
-
-      <div className="seg seg-2 mode-switch" role="group" aria-label="Marking method">
-        <button type="button" className={"seg-btn" + (session.mode === "swipe" ? " on" : "")} aria-pressed={session.mode === "swipe"} onClick={() => switchMode("swipe")}>Card swipe</button>
-        <button type="button" className={"seg-btn" + (session.mode === "tick" ? " on" : "")} aria-pressed={session.mode === "tick"} onClick={() => switchMode("tick")}>Tick list</button>
+        <div className="progress-track reg-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${swimmers.length ? (100 * (swimmers.length - counts.unmarked)) / swimmers.length : 0}%` }} /></div>
+        <p className="reg-counts dim" aria-live="polite">{counts.in} in, {counts.partial} partial, {counts.out} out, {counts.excused} excused</p>
+        <div className="seg seg-2" role="group" aria-label="Marking method">
+          <button type="button" className={"seg-btn" + (session.mode === "tick" ? " on" : "")} aria-pressed={session.mode === "tick"} onClick={() => switchMode("tick")}>Tick list</button>
+          <button type="button" className={"seg-btn" + (session.mode === "swipe" ? " on" : "")} aria-pressed={session.mode === "swipe"} onClick={() => switchMode("swipe")}>Card swipe</button>
+        </div>
       </div>
 
       {saveNote === "queued" && <p className="notice">No signal — marks are stored on this phone and will sync when you're back online.</p>}
@@ -326,7 +317,20 @@ function Register({ session, swimmers, setSwimmers, setSession, onFinish }: Regi
         ? <SwipeMode swimmers={swimmers} index={index} setIndex={setIndex} onMark={mark} onDetail={detail} max={session.sessionMinutes} />
         : <TickMode swimmers={swimmers} onMark={mark} onDetail={detail} max={session.sessionMinutes} />}
 
-      <button className="btn primary wide finish" onClick={finish} disabled={finishing}>{finishing ? "Saving…" : "Finish session"}</button>
+      <div className="att-add">
+        <button type="button" className="btn wide" aria-expanded={addOpen} onClick={() => setAddOpen(o => !o)}>Add a swimmer from another squad</button>
+        {addOpen && <AddGuests club={session.club} present={swimmers.map(s => s.id)} onAdd={addGuests} onClose={() => setAddOpen(false)} />}
+      </div>
+
+      <div className="reg-finish">
+        {counts.unmarked > 0 && (
+          <p>{counts.unmarked === 1 ? "1 swimmer isn't marked. Finishing will mark them out." : `${counts.unmarked} swimmers aren't marked. Finishing will mark them out.`}</p>
+        )}
+        <div className="reg-finish-row">
+          {counts.unmarked > 0 && <button type="button" className="btn" onClick={allIn} disabled={finishing}>{counts.unmarked === 1 ? "Mark 1 in" : `Mark all ${counts.unmarked} in`}</button>}
+          <button type="button" className="btn primary" onClick={finish} disabled={finishing}>{finishing ? "Saving…" : "Finish session"}</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -347,8 +351,8 @@ function SwipeMode({ swimmers, index, setIndex, onMark, onDetail, max }: {
   const start = useRef<number | null>(null);
   const partialBtn = useRef<HTMLButtonElement>(null);
   const [partialOpen, setPartialOpen] = useState(false);
-  const total = swimmers.length;
   const current = swimmers[index];
+  const last = index > 0 ? swimmers[index - 1] : undefined;
   const THRESHOLD = 90;
 
   const commit = (status: AttStatus, minutes: number | null = null) => {
@@ -373,12 +377,6 @@ function SwipeMode({ swimmers, index, setIndex, onMark, onDetail, max }: {
 
   return (
     <div className="swipe">
-      <div className="progress">
-        <span>{Math.min(index + 1, total)} of {total}</span>
-        {index > 0 && <button type="button" className="link-btn" onClick={() => setIndex(index - 1)}>← Previous</button>}
-      </div>
-      <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${total ? (100 * index) / total : 0}%` }} /></div>
-
       <div className="swipe-stage">
         {current ? (
           <div
@@ -392,7 +390,7 @@ function SwipeMode({ swimmers, index, setIndex, onMark, onDetail, max }: {
             {current.guest && <span className="swipe-sub">Guest{current.squadName ? ` · ${current.squadName}` : ""}</span>}
             {current.status
               ? <span className="swipe-sub">Already marked {markLabel(current)} — swipe or tap to change</span>
-              : <span className="swipe-sub">Swipe right = In · Swipe left = Out</span>}
+              : <span className="swipe-sub">Swipe right for in, left for out</span>}
           </div>
         ) : (
           <p className="swipe-empty">All swimmers marked — tap <strong>Finish session</strong> below.</p>
@@ -400,15 +398,21 @@ function SwipeMode({ swimmers, index, setIndex, onMark, onDetail, max }: {
       </div>
 
       <div className="tap-row">
-        <button type="button" className="tap out" disabled={!current} onClick={() => commit("out")}>✕ Out</button>
-        <button type="button" className="tap in" disabled={!current} onClick={() => commit("in")}>✓ In</button>
+        <button type="button" className="tap out" disabled={!current} onClick={() => commit("out")}>Out</button>
+        <button type="button" className="tap in" disabled={!current} onClick={() => commit("in")}>In</button>
       </div>
       <div className="tap-row">
         <button type="button" className="tap excused" disabled={!current} onClick={() => commit("excused")}>Excused</button>
-        <button type="button" className="tap partial" disabled={!current} ref={partialBtn} aria-expanded={partialOpen} onClick={() => setPartialOpen(o => !o)}>Partial (mins)</button>
+        <button type="button" className="tap partial" disabled={!current} ref={partialBtn} aria-expanded={partialOpen} onClick={() => setPartialOpen(o => !o)}>Part session</button>
       </div>
       {partialOpen && <MinutesPicker onPick={m => { setPartialOpen(false); commit("partial", m); }} onClose={() => setPartialOpen(false)} max={max} />}
       {current?.status && <Details key={current.id} s={current} onDetail={onDetail} />}
+      {last && (
+        <div className="reg-last">
+          <span>{last.full_name}: {statusWord(last)}</span>
+          <button type="button" className="link-btn" onClick={() => { setPartialOpen(false); setIndex(index - 1); }}>{last.status ? "Change" : "Go back"}</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -417,42 +421,65 @@ function SwipeMode({ swimmers, index, setIndex, onMark, onDetail, max }: {
 // Tick list mode
 // ---------------------------------------------------------------------------
 function TickMode({ swimmers, onMark, onDetail, max }: { swimmers: AttSwimmer[]; onMark: (id: string, status: AttStatus, minutes?: number | null) => void; onDetail: DetailFn; max: number }) {
+  const [moreFor, setMoreFor] = useState<string | null>(null);
   const [minsFor, setMinsFor] = useState<string | null>(null);
-  const [detailFor, setDetailFor] = useState<string | null>(null);
+  const toggleMore = (id: string) => { setMinsFor(null); setMoreFor(moreFor === id ? null : id); };
   return (
-    <ul className="tick-list">
-      {swimmers.map(s => (
-        <li key={s.id} className="tick-row">
-          <span className="tick-name">{s.full_name}{s.guest && <span className="dim"> · guest{s.squadName ? ` (${s.squadName})` : ""}</span>}</span>
-          <button
-            type="button"
-            className={"tick-box" + (s.status ? " st-" + s.status : "")}
-            aria-label={`${s.full_name}: ${statusWord(s)}. Tap to change.`}
-            onClick={() => onMark(s.id, nextTickStatus(s.status))}
-          >{markLabel(s)}</button>
-          <button
-            type="button"
-            className={"tick-mins" + (s.status === "partial" ? " set" : "")}
-            aria-expanded={minsFor === s.id}
-            aria-label={`Partial minutes for ${s.full_name}`}
-            onClick={() => setMinsFor(minsFor === s.id ? null : s.id)}
-          >mins</button>
-          <button
-            type="button"
-            className={"tick-mins" + (s.note || s.lane || (s.distance_m && s.status !== "out") ? " set" : "")}
-            aria-expanded={detailFor === s.id}
-            aria-label={`Lane, distance and note for ${s.full_name}`}
-            disabled={!s.status}
-            onClick={() => setDetailFor(detailFor === s.id ? null : s.id)}
-          >{s.status && s.distance_m ? `${s.distance_m}m` : "more"}</button>
-          {detailFor === s.id && s.status && <Details s={s} onDetail={onDetail} />}
-          {minsFor === s.id && (
-            <MinutesPicker onPick={m => { setMinsFor(null); onMark(s.id, "partial", m); }} onClose={() => setMinsFor(null)} max={max} />
-          )}
-        </li>
-      ))}
+    <ul className="reg-list">
+      {swimmers.map(s => {
+        const open = moreFor === s.id;
+        return (
+          <li key={s.id} className="reg-row">
+            <span className="reg-who">
+              <span className="reg-name">{s.full_name}</span>
+              <span className={"reg-sub" + (s.status === "partial" ? " part" : "")}>{rowDetail(s, max)}</span>
+            </span>
+            <button
+              type="button"
+              className={"reg-mark" + (s.status === "out" ? " out" : s.status === "excused" ? " excused" : "")}
+              aria-pressed={s.status === "out"}
+              aria-label={`${s.full_name}: ${s.status === "excused" ? "excused, change to out" : "out"}`}
+              onClick={() => { if (s.status !== "out") onMark(s.id, "out"); }}
+            >{s.status === "excused" ? "Exc" : "Out"}</button>
+            <button
+              type="button"
+              className={"reg-mark" + (s.status === "in" ? " in" : s.status === "partial" ? " partial" : "")}
+              aria-pressed={s.status === "in"}
+              aria-label={`${s.full_name}: ${s.status === "partial" ? `${statusWord(s)}, change to in` : "in"}`}
+              onClick={() => { if (s.status !== "in") onMark(s.id, "in"); }}
+            >{s.status === "partial" ? markLabel(s) : "In"}</button>
+            <button type="button" className="reg-more" aria-expanded={open} aria-label={`More for ${s.full_name}`} onClick={() => toggleMore(s.id)}>
+              <span aria-hidden="true">⋮</span>
+            </button>
+            {open && (
+              <div className="reg-panel">
+                <div className="seg seg-2">
+                  <button type="button" className={"seg-btn" + (s.status === "excused" ? " on" : "")} aria-pressed={s.status === "excused"} onClick={() => { setMinsFor(null); onMark(s.id, "excused"); }}>Excused</button>
+                  <button type="button" className={"seg-btn" + (s.status === "partial" ? " on" : "")} aria-pressed={s.status === "partial"} aria-expanded={minsFor === s.id} onClick={() => setMinsFor(minsFor === s.id ? null : s.id)}>Part session</button>
+                </div>
+                {minsFor === s.id && <MinutesPicker onPick={m => { setMinsFor(null); onMark(s.id, "partial", m); }} onClose={() => setMinsFor(null)} max={max} />}
+                {s.status
+                  ? <Details key={s.id} s={s} onDetail={onDetail} />
+                  : <p className="hint">Mark the swimmer first to add a lane, distance or note.</p>}
+              </div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
+}
+
+/** The line under a swimmer's name: minutes, lane and note, or that they aren't marked. */
+function rowDetail(s: AttSwimmer, max: number): string {
+  const bits: string[] = [];
+  if (s.guest) bits.push(s.squadName ? `Guest from ${s.squadName}` : "Guest");
+  if (!s.status) bits.push("Not marked");
+  if (s.status === "excused") bits.push("Excused");
+  if (s.status === "partial") bits.push(`${s.minutes_attended || 0} of ${max} minutes`);
+  if (s.status && s.lane) bits.push(`Lane ${s.lane}`);
+  if (s.status && s.note) bits.push(s.note);
+  return bits.join(", ");
 }
 
 function AddGuests({ club, present, onAdd, onClose }: { club: string; present: string[]; onAdd: (p: GuestCandidate[]) => void; onClose: () => void }) {
