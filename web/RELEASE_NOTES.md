@@ -2,6 +2,9 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — "/" reaches more search boxes (A-209)
+- **Pressing / now goes to the swimmer search** on Compare swimmers, on a swimmer's profile ("Find another swimmer…"), and in Admin and Data protection where you pick a swimmer by name. On Compare it goes to whichever swimmer box is still empty. Nothing else changes, and shortcuts still never fire while you're typing.
+
 ## Unreleased — Register redesign
 - **Tick list has separate Out and In buttons** for each swimmer, so one tap sets the mark. Excused, part session, lane, distance and note are behind the three dots.
 - **Finish session stays at the bottom of the screen**, with "Mark all … in" beside it. It now says how many swimmers aren't marked and that finishing will mark them out.
