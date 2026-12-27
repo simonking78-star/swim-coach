@@ -13,6 +13,7 @@ import { SendFeedback } from "./SendFeedback";
 import { AccountMenu } from "./AccountMenu";
 import { ShortcutHelp } from "./ShortcutHelp";
 import { useShortcuts } from "../lib/useShortcuts";
+import { confirmLeave, useLinkGuard } from "../lib/leaveGuard";
 import { IdleGuard } from "./IdleGuard";
 import { ClubPicker } from "../club/ClubPicker";
 import { readNavCollapsed, writeNavCollapsed } from "../lib/device";
@@ -26,6 +27,9 @@ export function Layout() {
   const [keysOpen, setKeysOpen] = useState(false);
   const openKeys = useCallback(() => setKeysOpen(true), []);
   useShortcuts(openKeys);
+  useLinkGuard(() => setMenuOpen(false));
+  // Signing out loses unsaved work too, so it asks the same question first.
+  const guardedSignOut = () => { if (confirmLeave()) signOut(); };
   const [collapsed, setCollapsed] = useState(readNavCollapsed);
   const { club } = useClub();
   const uid = session?.user.id;
@@ -78,7 +82,7 @@ export function Layout() {
         <div className="topbar-desk">
           <ClubPicker variant="topbar" />
           {pending > 0 && <span className="queued-badge" role="status">{pending === 1 ? "1 save queued" : `${pending} saves queued`}</span>}
-          <AccountMenu email={session?.user.email ?? ""} role={roleSummary(access)} onFeedback={() => setFbOpen(true)} onSignOut={signOut} onShortcuts={openKeys} />
+          <AccountMenu email={session?.user.email ?? ""} role={roleSummary(access)} onFeedback={() => setFbOpen(true)} onSignOut={guardedSignOut} onShortcuts={openKeys} />
         </div>
       </header>
 
@@ -97,7 +101,7 @@ export function Layout() {
               try { await stopRoleTest(session!.user.id); } catch (e) { console.error(e); }
               window.location.assign(import.meta.env.BASE_URL);
             }}>{stopping ? "Stopping…" : "Stop test"}</button>
-          : <button className="link-btn light" onClick={signOut}>Sign out</button>}
+          : <button className="link-btn light" onClick={guardedSignOut}>Sign out</button>}
       </div>
 
       <div className="frame">
