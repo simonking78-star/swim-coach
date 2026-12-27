@@ -22,7 +22,7 @@ export function NamePicker({ id, label, list, sel, onPick, onClear, loading, tag
   return (
     <div className="search-box">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type="search" autoComplete="off" placeholder={loading ? "Loading…" : "Search swimmer by name…"} disabled={loading} value={q} onChange={e => setQ(e.target.value)} />
+      <input id={id} data-shortcut="search" type="search" autoComplete="off" placeholder={loading ? "Loading…" : "Search swimmer by name…"} disabled={loading} value={q} onChange={e => setQ(e.target.value)} />
       {t && (
         <ul className="search-results">
           {!hits.length && <li className="dim">No matches</li>}
