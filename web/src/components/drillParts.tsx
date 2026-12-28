@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Modal } from "./Modal";
 import { filterDrills, loadAllDrills, loadDrill, type FullDrill } from "../lib/drills";
@@ -9,32 +9,40 @@ export function useDrills(club: string | null) {
   return useQuery({ queryKey: ["drills_full", club], enabled: !!club, staleTime: 5 * 60 * 1000, queryFn: () => loadAllDrills(club!) });
 }
 
-/** Read-only drill pop-up: details, what it develops, and how much it has been used in plans (A-154). */
+/** A drill's read-only details: type and stroke, detail rows, what it develops and how much it has been
+ *  used in plans (A-154). Shared by the pop-up and, at 1280px+, the pane beside the library (A-123 part 5).
+ *  `head` sits between the type line and the rows (the pane puts Edit / Export there). */
+export function DrillInfo({ drill: d, club, head }: { drill: FullDrill; club: string | null; head?: ReactNode }) {
+  const rows: [string, string | null][] = [
+    ...(d.pseudonyms?.length ? [["Also known as", d.pseudonyms.join(", ")] as [string, string]] : []),
+    ["Primary purpose", d.primary_purpose], ["BLABT / focus", d.blabt], ["Biomechanical", d.biomechanical],
+    ["Equipment", d.equipment], ["Regression", d.regression], ["Progression", d.progression]
+  ];
+  return (
+    <>
+      <p className="drill-stroke">{[d.term_type === "skill" ? "Skill" : "Drill", d.stroke].filter(Boolean).join(" · ")}</p>
+      {head}
+      <dl className="di-list">
+        {rows.map(([label, val]) => (
+          <div key={label}><dt>{label}</dt><dd className={val ? undefined : "dim"}>{val || "—"}</dd></div>
+        ))}
+      </dl>
+      <TargetList termId={d.term_id} />
+      <TermUsageBlock termId={d.term_id} club={club} />
+    </>
+  );
+}
+
+/** Read-only drill pop-up (plan editor, and the library below 1280px). */
 export function DrillInfoModal({ drillId, list, club, onClose }: { drillId: string | null; list?: FullDrill[]; club?: string | null; onClose: () => void }) {
   const fromList = list?.find(d => d.id === drillId) ?? null;
   const drill = useQuery({ queryKey: ["drill", drillId], enabled: !!drillId && !fromList, queryFn: () => loadDrill(drillId!) });
   const d = fromList ?? drill.data ?? null;
-  const rows: [string, string | null][] = d ? [
-    ...(d.pseudonyms?.length ? [["Also known as", d.pseudonyms.join(", ")] as [string, string]] : []),
-    ["Primary purpose", d.primary_purpose], ["BLABT / focus", d.blabt], ["Biomechanical", d.biomechanical],
-    ["Equipment", d.equipment], ["Regression", d.regression], ["Progression", d.progression]
-  ] : [];
   return (
     <Modal open={!!drillId} onClose={onClose} title={d?.drill_name ?? "Drill"}>
       {!d && drill.isLoading && <p className="dim">Loading…</p>}
       {!d && drill.error && <p className="msg error">Couldn't load this drill.</p>}
-      {d && (
-        <>
-          <p className="drill-stroke">{[d.term_type === "skill" ? "Skill" : "Drill", d.stroke].filter(Boolean).join(" · ")}</p>
-          <dl className="di-list">
-            {rows.map(([label, val]) => (
-              <div key={label}><dt>{label}</dt><dd className={val ? undefined : "dim"}>{val || "—"}</dd></div>
-            ))}
-          </dl>
-          <TargetList termId={d.term_id} />
-          <TermUsageBlock termId={d.term_id} club={club ?? null} />
-        </>
-      )}
+      {d && <DrillInfo drill={d} club={club ?? null} />}
     </Modal>
   );
 }
