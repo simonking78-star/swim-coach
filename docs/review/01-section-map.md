@@ -175,6 +175,7 @@ Roadmap section numbers (S1–S17) match the roadmap PDF *Coach Tools: path to c
 - **Files:** `pages/AppDev.tsx`, `components/Roadmap.tsx`, `components/SendFeedback.tsx`, `lib/suggestions.ts`, `lib/specs.ts`
 - **Data:** `app_dev_tasks`, `app_dev_specs`, `app_feedback`; storage bucket `app-suggestions` (private); RPC `app_dev_progress` (counts for everyone)
 - **Access:** appdev: superadmin only. Everyone else sees only the two footer numbers.
+- **Layout:** at 1280px+ the open action (`?task=<id>`, replaced not pushed) or a new action shows in a `.pane-detail` beside the milestone-grouped list (A-123 part 7); ↑/↓ via `useArrowSelect` follow milestone group order, search `#ad-q`. One `TaskEditor` keyed by task id; it registers `useLeaveGuard` and every switch calls `confirmLeave`. Save keeps the pane open. The open row's status select is disabled. Milestones, Role test, Roadmap, Suggestions and Specs stay full width above; `#ad-list` (`.ad-anchor`, scroll-margin-top) is the Roadmap jump target. Below 1280px the editor opens inline under its row.
 - **Check especially:** that `app_dev_progress()` returns counts only. That suggestion documents can't be read by non-developers. That a sender's identity is never shown to other coaches.
 
 ---

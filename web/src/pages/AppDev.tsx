@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
 import { useClub } from "../club/ClubProvider";
@@ -14,6 +15,9 @@ import { StatusMsg } from "../components/seasonParts";
 import { Modal } from "../components/Modal";
 import { usePlanSquads } from "./plans/PlanList";
 import { RoadmapBoard, SuggestionsInbox } from "../components/Roadmap";
+import { useMinWidth } from "../lib/device";
+import { useArrowSelect } from "../lib/useArrowSelect";
+import { confirmLeave, useLeaveGuard } from "../lib/leaveGuard";
 
 // App dev (superadmin only): the development action list scored against
 // milestones M0–M6, and "Test as a role" for the real superadmin.
@@ -22,43 +26,103 @@ type Msg = { text: string; error?: boolean } | null;
 const MS_NAME = Object.fromEntries(AD_MILESTONES);
 const msIndex = (m: string) => AD_MILESTONES.findIndex(x => x[0] === m);
 
+// A-123 part 7: at 1280px and wider, the open action (?task=<id>) or a new action shows
+// beside the milestone-grouped list, and Up / Down move through the list. Below 1280px the
+// editor opens inline under its row, as before. The cards above the list stay full width.
 export function AppDev() {
   const { access } = useAuth();
   const ok = sectionLevel(access, "appdev") === "E";
   const qc = useQueryClient();
   const tasks = useQuery({ queryKey: ["dev_tasks"], enabled: ok, queryFn: loadDevTasks });
   const specs = useQuery({ queryKey: ["dev_specs"], enabled: ok, queryFn: loadDevSpecs });
+  const wide = useMinWidth(1280);
+  const [params, setParams] = useSearchParams();
   const [openSpec, setOpenSpec] = useState<DevSpec | null>(null);
   const [fs, setFs] = useState("");
   const [fa, setFa] = useState("");
   const [q, setQ] = useState("");
   const [gateOnly, setGateOnly] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const openId = params.get("task");
   const [preDone, setPreDone] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const all = tasks.data ?? [];
   const scores = useMemo(() => gateScores(all), [all]);
   const cur = currentMilestone(scores);
+  const t = q.trim().toLowerCase();
+  const shown = all.filter(x =>
+    !(fs === "" && (x.status === "done" || x.status === "dropped")) && !(fs && fs !== "*" && x.status !== fs) &&
+    (!fa || x.area === fa) && (!gateOnly || x.gate) &&
+    (!t || [x.id, x.title, x.notes, x.evidence, x.area].some(v => (v || "").toLowerCase().includes(t))));
+  // The list as shown: grouped by milestone, so Up / Down follow the screen order.
+  const groups = AD_MILESTONES.map(([m, n]) => ({ m, n, items: shown.filter(x => x.milestone === m) })).filter(g => g.items.length);
+  const openTask = openId ? all.find(x => x.id === openId) ?? null : null;
+  const split = ok && wide && (adding || !!openTask);
+
+  const setTask = (id: string | null) => {
+    const p = new URLSearchParams(params);
+    if (id) p.set("task", id); else p.delete("task");
+    setParams(p, { replace: true });
+  };
+  /** Open an action (or close with null), asking first if an editor has unsaved changes. */
+  const select = (id: string | null) => {
+    if (id === openId && !(wide && adding)) return true;
+    if (!confirmLeave()) return false;
+    setPreDone(null);
+    if (wide) setAdding(false);
+    setTask(id);
+    return true;
+  };
+
+  useArrowSelect({ ids: groups.flatMap(g => g.items.map(x => x.id)), selectedId: openId ?? undefined, onSelect: id => select(id), enabled: split, searchId: "ad-q", paneSelector: ".pane-detail" });
+
+  // Keep the open action's row in view (deep links, arrow keys, roadmap cards).
+  useEffect(() => {
+    if (!split || !openId) return;
+    listRef.current?.querySelector<HTMLElement>(`li[data-id="${CSS.escape(openId)}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [split, openId, tasks.data, fs, fa, gateOnly]);
 
   if (!ok) return <><div className="page-head"><h1>App dev</h1></div><p className="notice warn">App dev is for the superadmin only.</p></>;
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["dev_tasks"] });
   const open = all.filter(t => t.status !== "done" && t.status !== "dropped").length;
   const mustOpen = all.filter(t => t.priority === "Must" && t.status !== "done" && t.status !== "dropped" && msIndex(t.milestone) <= msIndex(cur)).length;
-  const t = q.trim().toLowerCase();
-  const shown = all.filter(x =>
-    !(fs === "" && (x.status === "done" || x.status === "dropped")) && !(fs && fs !== "*" && x.status !== fs) &&
-    (!fa || x.area === fa) && (!gateOnly || x.gate) &&
-    (!t || [x.id, x.title, x.notes, x.evidence, x.area].some(v => (v || "").toLowerCase().includes(t))));
 
   const changeStatus = async (task: DevTask, status: string) => {
-    if (status === "done" && !task.evidence) { setOpenId(task.id); setPreDone(task.id); return; } // evidence first
+    if (status === "done" && !task.evidence) { // evidence first: open the editor with its hint
+      if (task.id === openId && preDone === task.id) return;
+      if (!confirmLeave()) return;
+      if (wide) setAdding(false);
+      setPreDone(task.id); setTask(task.id);
+      return;
+    }
     setMsg(null);
     try { await setTaskStatus(task.id, status); setMsg({ text: `${task.id} → ${AD_STATUS_LABEL[status]}.` }); refresh(); }
     catch (e) { setMsg({ text: "Could not update: " + (e as Error).message, error: true }); refresh(); }
   };
+
+  const onRoadmapOpen = (id: string) => {
+    if (!confirmLeave()) return;
+    if (wide) {
+      // Beside the editor: keep the list browsable, widening the filters only if they hide this action.
+      if (!shown.some(x => x.id === id)) { setFs("*"); setFa(""); setGateOnly(false); setQ(""); }
+    } else { setFs("*"); setFa(""); setGateOnly(false); setQ(id); }
+    setPreDone(null);
+    if (wide) setAdding(false);
+    setTask(id);
+    setTimeout(() => document.getElementById("ad-list")?.scrollIntoView({ behavior: "smooth" }), 50);
+  };
+
+  const toggleAdding = () => {
+    if (adding) { if (confirmLeave()) setAdding(false); return; }
+    if (wide) { if (!confirmLeave()) return; setPreDone(null); setTask(null); }
+    setAdding(true);
+  };
+  const newInitial = (): DevTask => ({ id: nextTaskId(all), title: "", milestone: cur, area: "Specification", priority: "Should", status: "todo", due_on: null, owner_role: null, gate: false, evidence: null, notes: null });
+  const onAdded = (id: string) => { setAdding(false); setMsg({ text: `Added ${id}.` }); refresh(); };
+  const editorKey = (id: string) => id + (preDone === id ? ":done" : "");
 
   return (
     <>
@@ -82,7 +146,7 @@ export function AppDev() {
         <p className="hint">Gate score = exit-gate actions done ÷ gate actions (dropped excluded). A ring opens only at 100%.</p>
       </section>
 
-      {tasks.data && <RoadmapBoard tasks={all} onOpen={id => { setFs("*"); setFa(""); setGateOnly(false); setQ(id); setOpenId(id); setTimeout(() => document.getElementById("ad-list")?.scrollIntoView({ behavior: "smooth" }), 50); }} />}
+      {tasks.data && <RoadmapBoard tasks={all} onOpen={onRoadmapOpen} />}
       {tasks.data && <SuggestionsInbox tasks={all} onAdded={refresh} />}
 
       <section className="card">
@@ -110,6 +174,9 @@ export function AppDev() {
         {openSpec && <div className="spec-content">{renderMarkdown(openSpec.content)}</div>}
       </Modal>
 
+      {split && <div id="ad-list" className="ad-anchor" />}
+      <div className={"pane-layout" + (split ? " split" : "")}>
+      <div className="pane-list ad-list" ref={listRef}>
       <section className="card">
         <div className="field-pair">
           <div>
@@ -131,65 +198,120 @@ export function AppDev() {
         <label htmlFor="ad-q">Search</label>
         <input id="ad-q" data-shortcut="search" type="search" placeholder="Title, ID or notes" value={q} onChange={e => setQ(e.target.value)} />
         <label className="inline gap-top"><input type="checkbox" checked={gateOnly} onChange={e => setGateOnly(e.target.checked)} /> Gate actions only</label>
-        <button type="button" className="btn primary wide" aria-expanded={adding} onClick={() => setAdding(a => !a)}>{adding ? "Close" : "+ Add action"}</button>
-        {adding && tasks.data && (
-          <TaskEditor isNew tasks={all} initial={{ id: nextTaskId(all), title: "", milestone: cur, area: "Specification", priority: "Should", status: "todo", due_on: null, owner_role: null, gate: false, evidence: null, notes: null }}
-            onCancel={() => setAdding(false)} onSaved={id => { setAdding(false); setMsg({ text: `Added ${id}.` }); refresh(); }} />
+        <button type="button" className="btn primary wide" aria-expanded={adding} onClick={toggleAdding}>{adding ? "Close" : "+ Add action"}</button>
+        {adding && !wide && tasks.data && (
+          <TaskEditor isNew tasks={all} initial={newInitial()} onCancel={() => { if (confirmLeave()) setAdding(false); }} onSaved={onAdded} />
         )}
       </section>
 
-      <div id="ad-list" />
+      {!split && <div id="ad-list" className="ad-anchor" />}
       <StatusMsg msg={msg} />
       {tasks.isLoading && <p className="dim">Loading…</p>}
       {tasks.error && <p className="msg error">Could not load actions: {(tasks.error as Error).message}</p>}
       {tasks.data && !shown.length && <p className="dim card">No actions match these filters.</p>}
-      {AD_MILESTONES.map(([m, n]) => {
-        const items = shown.filter(x => x.milestone === m);
-        if (!items.length) return null;
+      {groups.map(({ m, n, items }) => {
         const s = scores[m];
         return (
           <section key={m} className="card" aria-labelledby={"ms-" + m}>
             <div className="card-head top"><h2 id={"ms-" + m} className="card-title">{m} {n}</h2>{s.total > 0 && <span className="chip">Gate {s.done}/{s.total}</span>}</div>
             <ul className="task-list">
-              {items.map(task => (
-                <li key={task.id} className="task">
-                  <div className="task-row">
-                    <div className="task-main">
-                      <button type="button" className="task-title" aria-expanded={openId === task.id} onClick={() => { setOpenId(o => (o === task.id ? null : task.id)); setPreDone(null); }}>
+              {items.map(task => {
+                const sel = split && task.id === openId;
+                const statusSelect = (
+                  <select className={"task-status st-" + task.status} aria-label={`Status of ${task.id}`} value={task.status}
+                    disabled={sel} title={sel ? "Change the status in the editor" : undefined}
+                    onClick={e => e.stopPropagation()} onChange={e => changeStatus(task, e.target.value)}>
+                    {AD_STATUSES.map(s => <option key={s} value={s}>{AD_STATUS_LABEL[s]}</option>)}
+                  </select>
+                );
+                if (split) return (
+                  <li key={task.id} data-id={task.id} className={"task compact" + (sel ? " selected" : "")} onClick={() => select(task.id)}>
+                    <div className="task-row">
+                      <button type="button" className="task-title clamp2" aria-current={sel ? "true" : undefined} onClick={e => { e.stopPropagation(); select(task.id); }}>
                         <span className="task-id">{task.id}</span>{task.title}
                       </button>
-                      <div className="chip-row tight">
-                        <span className="chip">{task.area}</span>
-                        <span className={"chip" + (task.priority === "Must" ? " must" : "")}>{task.priority}</span>
-                        {task.gate && <span className="chip gate">Gate</span>}
-                        {task.due_on && <span className="chip">Due {fmtDate(task.due_on)}</span>}
-                        {task.owner_role && <span className="chip">{task.owner_role}</span>}
-                      </div>
-                      {(task.status === "done" && task.evidence ? "✔ " + task.evidence : task.notes) && <p className="dim small task-note">{task.status === "done" && task.evidence ? "✔ " + task.evidence : task.notes}</p>}
+                      {statusSelect}
                     </div>
-                    <select className={"task-status st-" + task.status} aria-label={`Status of ${task.id}`} value={task.status} onChange={e => changeStatus(task, e.target.value)}>
-                      {AD_STATUSES.map(s => <option key={s} value={s}>{AD_STATUS_LABEL[s]}</option>)}
-                    </select>
-                  </div>
-                  {openId === task.id && (
-                    <TaskEditor tasks={all} initial={preDone === task.id ? { ...task, status: "done" } : task} hint={preDone === task.id ? "Add evidence, then Save to mark this done." : undefined}
-                      onCancel={() => { setOpenId(null); setPreDone(null); }} onSaved={id => { setOpenId(null); setPreDone(null); setMsg({ text: `Saved ${id}.` }); refresh(); }} />
-                  )}
-                </li>
-              ))}
+                    {(task.priority === "Must" || task.gate) && (
+                      <div className="chip-row tight">
+                        {task.priority === "Must" && <span className="chip must">Must</span>}
+                        {task.gate && <span className="chip gate">Gate</span>}
+                      </div>
+                    )}
+                  </li>
+                );
+                return (
+                  <li key={task.id} data-id={task.id} className="task">
+                    <div className="task-row">
+                      <div className="task-main">
+                        <button type="button" className="task-title" aria-expanded={openId === task.id} onClick={() => select(openId === task.id ? null : task.id)}>
+                          <span className="task-id">{task.id}</span>{task.title}
+                        </button>
+                        <div className="chip-row tight">
+                          <span className="chip">{task.area}</span>
+                          <span className={"chip" + (task.priority === "Must" ? " must" : "")}>{task.priority}</span>
+                          {task.gate && <span className="chip gate">Gate</span>}
+                          {task.due_on && <span className="chip">Due {fmtDate(task.due_on)}</span>}
+                          {task.owner_role && <span className="chip">{task.owner_role}</span>}
+                        </div>
+                        {(task.status === "done" && task.evidence ? "✔ " + task.evidence : task.notes) && <p className="dim small task-note">{task.status === "done" && task.evidence ? "✔ " + task.evidence : task.notes}</p>}
+                      </div>
+                      {statusSelect}
+                    </div>
+                    {openId === task.id && (
+                      <TaskEditor key={editorKey(task.id)} tasks={all} initial={preDone === task.id ? { ...task, status: "done" } : task} hint={preDone === task.id ? "Add evidence, then Save to mark this done." : undefined}
+                        onCancel={() => select(null)} onSaved={id => { setTask(null); setPreDone(null); setMsg({ text: `Saved ${id}.` }); refresh(); }} />
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         );
       })}
+      </div>
+      {split && (
+        <section className="pane-detail ad-pane" aria-label={adding ? "New action" : `Action ${openId}`}>
+          <div className="ad-pane-head">
+            <h2 className="card-title">{adding ? "New action" : openTask && <><span className="task-id">{openTask.id}</span>{openTask.milestone}{MS_NAME[openTask.milestone] && MS_NAME[openTask.milestone] !== openTask.milestone ? " " + MS_NAME[openTask.milestone] : ""}</>}</h2>
+            <div className="pane-close"><button type="button" className="btn small" aria-label="Close action" onClick={() => (adding ? toggleAdding() : select(null))}>Close ✕</button></div>
+          </div>
+          {adding && tasks.data && (
+            <>
+              <TaskEditor key="new" isNew tasks={all} initial={newInitial()} onCancel={toggleAdding} onSaved={onAdded} />
+            </>
+          )}
+          {!adding && openTask && (
+            <>
+              <TaskEditor key={editorKey(openTask.id)} stayOpen tasks={all} initial={preDone === openTask.id ? { ...openTask, status: "done" } : openTask}
+                hint={preDone === openTask.id ? "Add evidence, then Save to mark this done." : undefined}
+                onCancel={() => select(null)} onSaved={() => refresh()} />
+            </>
+          )}
+        </section>
+      )}
+      </div>
     </>
   );
 }
 
-function TaskEditor({ initial, isNew, tasks, hint, onCancel, onSaved }: { initial: DevTask; isNew?: boolean; tasks: DevTask[]; hint?: string; onCancel: () => void; onSaved: (id: string) => void }) {
+const norm = (t: DevTask) => JSON.stringify([t.id, t.title, t.milestone, t.area, t.priority, t.status, t.due_on || "", t.owner_role || "", t.gate, t.evidence || "", t.notes || ""]);
+
+// stayOpen (the pane at 1280px+): a save keeps the editor open and says "Saved" here.
+function TaskEditor({ initial, isNew, stayOpen, tasks, hint, onCancel, onSaved }: { initial: DevTask; isNew?: boolean; stayOpen?: boolean; tasks: DevTask[]; hint?: string; onCancel: () => void; onSaved: (id: string) => void }) {
   const [t, setT] = useState<DevTask>(initial);
   const [msg, setMsg] = useState<Msg>(hint ? { text: hint, error: true } : null);
   const [busy, setBusy] = useState(false);
   const [dropConfirm, setDropConfirm] = useState(false);
+  // What the fields held when opened or last saved: anything different is unsaved.
+  const base = useRef(norm(initial));
+  const now = useRef(t);
+  now.current = t;
+  useLeaveGuard(
+    () => (norm(now.current) === base.current ? null : isNew ? "Discard the new action you haven't added yet?" : `Discard your unsaved changes to ${initial.id}?`),
+    () => { base.current = norm(now.current); },
+    true
+  );
   const p = `te-${isNew ? "new" : initial.id}`;
   const set = <K extends keyof DevTask>(k: K, v: DevTask[K]) => setT(x => ({ ...x, [k]: v }));
   const save = async (override?: Partial<DevTask>) => {
@@ -197,7 +319,12 @@ function TaskEditor({ initial, isNew, tasks, hint, onCancel, onSaved }: { initia
     const bad = validateTask(row, !!isNew, tasks);
     if (bad) { setMsg({ text: bad, error: true }); return; }
     setBusy(true);
-    try { if (isNew) await addTask(row); else await saveTask(initial.id, row); onSaved(row.id); }
+    try {
+      if (isNew) await addTask(row); else await saveTask(initial.id, row);
+      base.current = norm(row);
+      if (stayOpen) { setT(row); setDropConfirm(false); setMsg({ text: `Saved ${row.id}.` }); }
+      onSaved(row.id);
+    }
     catch (e) { setMsg({ text: (isNew ? "Could not add: " : "Could not save: ") + (e as Error).message, error: true }); }
     finally { setBusy(false); }
   };

@@ -2,6 +2,13 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — App dev action list beside the editor on a computer (A-123 part 7)
+*Developer-only screen (App dev); nobody else sees a change.*
+- **On screens 1280px and wider, opening an action (or a Roadmap card) keeps the milestone-grouped list on the left** and shows the editor on the right. ↑ and ↓ move through the list in the order shown; "Close ✕" returns to the full page. The open action is kept in the address as `?task=<id>`.
+- **Save keeps the action open** and says "Saved" beside it; the list refreshes. "+ Add action" opens in the same right-hand pane.
+- **Unsaved changes are protected:** moving to another action, closing, Cancel, a Roadmap card, "+ Add action" or choosing Done without evidence asks "Discard your unsaved changes…?" first (on phones too). While an action is open beside the list, its own status dropdown in the list is locked; change the status in the editor.
+- A Roadmap card on a computer no longer narrows the search to that one action; filters only widen if they would hide it. Phones and smaller screens otherwise work as before.
+
 ## Unreleased — Feedback asks before you leave with unsaved work (A-123 part 4)
 - **Leaving Feedback with a half-written entry or an unsaved AI parent update now asks "Discard the unsaved entry for <name>?"** first. This covers the menu (including "Feedback" itself on a computer, which would close the open swimmer), links to other pages, switching to Squads, signing out, and closing or reloading the tab (the browser asks there). Choose Cancel to stay and keep what you've written; on a phone the menu closes so you're straight back at the form.
 - **On phones, moving to another step** (History, Swimmer, Parent update) **or tapping "Change"** with something unsaved now asks too. Before, the text was lost without a word.
