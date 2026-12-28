@@ -2022,6 +2022,22 @@ table.data thead th.own { color: #9B1C17; }
 .fb-pane .fb-form { max-width: none; }
 .pane-layout.split .roster .link-btn { text-align: left; padding: 0; font: inherit; }
 
+/* A-123 part 7: App dev action list beside the editor */
+.ad-anchor { scroll-margin-top: calc(var(--topbar-h) + 12px); }
+.task.compact { padding: 6px 8px; cursor: pointer; border-radius: 8px; }
+.task.compact .task-row { align-items: center; }
+.task.compact .task-title { flex: 1 1 auto; min-width: 0; min-height: 0; padding: 2px 0; }
+.task.compact .task-title.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.task.compact .task-status { font-size: .8rem; min-height: 0; padding-top: 2px; padding-bottom: 2px; }
+.task.compact .chip-row.tight { margin: 2px 0 0; }
+.task.compact:hover { background: #f5fbfe; }
+.task.compact.selected, .task.compact.selected:hover { background: #e8f4fb; box-shadow: inset 3px 0 0 var(--accent); }
+.ad-pane-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.ad-pane-head .card-title { margin: 0; }
+.ad-pane-head .pane-close { margin: 0; }
+.ad-pane .task-edit { margin-top: 0; }
+.ad-pane > * { max-width: 760px; }
+
 /* A-123 part 6: Competitions list beside the meet */
 .cp-item.compact { margin-top: 6px; padding: 6px 10px; }
 .cp-item.compact .more-btn.head { min-height: 36px; }
