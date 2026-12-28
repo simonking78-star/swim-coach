@@ -2025,7 +2025,8 @@ table.data thead th.own { color: #9B1C17; }
 /* A-123 part 5: Drills & skills list beside the open drill. In the list, a ticked drill
    (for "Attach to plan") keeps the accent border; the open drill gets the selected fill. */
 .drill-tile.compact { flex-direction: row; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; }
-.drill-tile.compact .drill-check { min-width: 28px; min-height: 28px; }
+/* 36px tick target; negative margins keep the row as tight as the 28px name button. */
+.drill-tile.compact .drill-check { min-width: 36px; min-height: 36px; margin: -4px -4px -4px -6px; }
 .drill-tile.compact .drill-check input { width: 18px; height: 18px; }
 .drill-tile.compact .drill-tile-main { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
 .drill-tile.compact .drill-name { font-weight: 700; }

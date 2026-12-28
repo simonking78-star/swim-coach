@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
@@ -46,6 +46,7 @@ export function Drills() {
   const reviewer = useCanReview(club);
   const queue = useReviewQueue(club, reviewer.data === true);
   const listRef = useRef<HTMLDivElement>(null);
+  const [listMax, setListMax] = useState<number | null>(null);
   const paneRef = useRef<HTMLElement>(null);
 
   const all = drills.data ?? [];
@@ -84,8 +85,26 @@ export function Drills() {
   useEffect(() => {
     if (!split || !openId) return;
     listRef.current?.querySelector<HTMLElement>(`li[data-id="${openId}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [split, openId, drills.data, stroke, q]);
+  }, [split, openId, drills.data, stroke, q, listMax]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { paneRef.current?.scrollTo(0, 0); }, [openId]);
+
+  // The split list's shared max-height assumes it sits just under the top bar, but here the page
+  // head and tabs sit above it, so its foot (and the sticky "Attach to plan" bar) would start below
+  // the screen. Size it to end at the bottom of the screen from where it starts on the page.
+  useLayoutEffect(() => {
+    if (!split) return;
+    const fit = () => {
+      // Measure the layout, not the list: a stuck sticky list reports its stuck position.
+      const el = listRef.current?.parentElement;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const h = Math.max(240, Math.floor(window.innerHeight - top - 12));
+      setListMax(m => (m === h ? m : h));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  });
 
   if (level === "N") return <><div className="page-head"><h1>Drills &amp; Skills</h1></div><p className="notice warn">Your role doesn't have access to the drills library.</p></>;
 
@@ -126,7 +145,7 @@ export function Drills() {
       {tab === "terms" ? <ClubTerms club={club} editable={editable} reviewer={reviewer.data === true} /> : <>
 
       <div className={"pane-layout drill-layout" + (split ? " split" : "")}>
-      <div className="pane-list" ref={listRef}>
+      <div className="pane-list" ref={listRef} style={split && listMax ? { maxHeight: listMax } : undefined}>
       <section className="card filter-bar" aria-label="Filters">
         <ClubPicker />
         <div className="filter-fields">
