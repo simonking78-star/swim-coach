@@ -2,6 +2,13 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Drills list and drill side by side on a computer (A-123 part 5)
+- **On screens 1280px and wider, clicking a drill on Drills & skills keeps a compact list on the left** (tick box, name and stroke) and shows the drill on the right: type and stroke, the detail rows, what it develops, how much it's used in plans, and Edit and Export. With no drill open the page looks as before.
+- **↑ and ↓ move to the next or previous drill** in the list as it's filtered. Changing the search or stroke filter no longer closes the drill you have open. "Close ✕" returns to the full grid.
+- **Links to a drill work:** the address includes the drill, so reloading or sharing the link opens it again (as the pop-up on smaller screens). Changing club closes the drill and clears any ticked drills.
+- **A ticked drill (for "Attach to plan") now looks different from the open one.** Ticking still never opens a drill, and "Attach to plan" stays at the foot of the list.
+- Phones, smaller screens, Club terms and the drill pop-up in session plans are unchanged.
+
 ## Unreleased — Feedback asks before you leave with unsaved work (A-123 part 4)
 - **Leaving Feedback with a half-written entry or an unsaved AI parent update now asks "Discard the unsaved entry for <name>?"** first. This covers the menu (including "Feedback" itself on a computer, which would close the open swimmer), links to other pages, switching to Squads, signing out, and closing or reloading the tab (the browser asks there). Choose Cancel to stay and keep what you've written; on a phone the menu closes so you're straight back at the form.
 - **On phones, moving to another step** (History, Swimmer, Parent update) **or tapping "Change"** with something unsaved now asks too. Before, the text was lost without a word.

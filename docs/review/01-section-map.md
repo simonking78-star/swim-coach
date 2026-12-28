@@ -99,6 +99,7 @@ Roadmap section numbers (S1–S17) match the roadmap PDF *Coach Tools: path to c
 - **Data:** `drills_library`, `drill_periodisation`, `vocabulary_terms`; RPCs `vocab_approve`, `vocab_reject`, `vocab_merge`, `vocab_ack_merge`, `vocab_can_review`; edge function `review-vocabulary-term`
 - **Access:** plans row (coach E, helper R). Only reviewers may approve or merge (`vocab_can_review`).
 - **Rules:** each drill records its intended development (technical, skills, physical, mindset/race craft, tied to OADF). The development target lists were confirmed in Nov 2026.
+- **Layout (A-123 part 5):** the open drill is `?drill=<id>` on `/drills`. At 1280px+ it shows beside a compact list (`.pane-layout.split`, `useArrowSelect`; the shared body is `DrillInfo` in `drillParts.tsx`); below 1280px it opens `DrillInfoModal`, which the plan editor also uses. Filters never close the open drill; a club change closes it and clears ticked drills. Club terms never splits.
 - **Check especially:** that the `vocab_*` SECURITY DEFINER functions check the caller's role and club inside the function. Shared library rows compared with club rows.
 
 ## 9. Competitions (Planning)
