@@ -2026,6 +2026,8 @@ table.data thead th.own { color: #9B1C17; }
 .cp-item.compact { margin-top: 6px; padding: 6px 10px; }
 .cp-item.compact .more-btn.head { min-height: 36px; }
 .cp-item.selected { background: #e8f4fb; border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.cp-item.selected .tt-pill.upcoming { background: #fff; box-shadow: inset 0 0 0 1px #9cc7e2; }
+.cp-item.selected .tt-pill.current { box-shadow: inset 0 0 0 1px #a8d5b5; }
 .cp-pane-title { margin: 0 0 2px; font-size: 1.15rem; color: var(--navy); }
 .cp-pane p { margin: 6px 0; }
 @media (min-width: 1280px) {
