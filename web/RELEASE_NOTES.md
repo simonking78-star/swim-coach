@@ -2,6 +2,13 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Competitions list and meet side by side on a computer (A-123 part 6)
+- **On screens 1280px and wider, choosing a meet keeps the list on the left** (search, course and level filters, with each meet's dates and its level, course and "In macro" labels) and shows the meet on the right: venue, licence, website, files, your club's macros, notes and documents, and the buttons. "Close ✕" returns to the full list.
+- **↑ and ↓ move to the next or previous meet** in the filtered list, including straight from the search box.
+- **"Add to macro" and QTs work from the right-hand side**, and the message after saving shows there too.
+- **Links from Season planner still open the meet**, now selected beside the list. A meet that has dropped off the upcoming list still says so.
+- When no meets match the filters, the page now suggests trying another search, course or level. Phones and smaller screens are unchanged.
+
 ## Unreleased — Feedback asks before you leave with unsaved work (A-123 part 4)
 - **Leaving Feedback with a half-written entry or an unsaved AI parent update now asks "Discard the unsaved entry for <name>?"** first. This covers the menu (including "Feedback" itself on a computer, which would close the open swimmer), links to other pages, switching to Squads, signing out, and closing or reloading the tab (the browser asks there). Choose Cancel to stay and keep what you've written; on a phone the menu closes so you're straight back at the form.
 - **On phones, moving to another step** (History, Swimmer, Parent update) **or tapping "Change"** with something unsaved now asks too. Before, the text was lost without a word.

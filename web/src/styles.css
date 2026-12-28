@@ -2021,3 +2021,14 @@ table.data thead th.own { color: #9B1C17; }
 .fb-pane > .fb-pane-head, .fb-pane > .step-tabs, .fb-pane > div > .card, .fb-pane > .card, .fb-pane > .fb-pane-hint, .fb-pane > .pane-close { max-width: 760px; }
 .fb-pane .fb-form { max-width: none; }
 .pane-layout.split .roster .link-btn { text-align: left; padding: 0; font: inherit; }
+
+/* A-123 part 6: Competitions list beside the meet */
+.cp-item.compact { margin-top: 6px; padding: 6px 10px; }
+.cp-item.compact .more-btn.head { min-height: 36px; }
+.cp-item.selected { background: #e8f4fb; border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.cp-pane-title { margin: 0 0 2px; font-size: 1.15rem; color: var(--navy); }
+.cp-pane p { margin: 6px 0; }
+@media (min-width: 1280px) {
+  .pane-detail.cp-pane > .card, .pane-detail.cp-pane > .pane-close { max-width: 760px; }
+  .pane-layout.split .cp-list { margin-top: 8px; }
+}

@@ -104,10 +104,11 @@ Roadmap section numbers (S1–S17) match the roadmap PDF *Coach Tools: path to c
 ## 9. Competitions (Planning)
 
 - **Route:** `/competitions`
-- **Files:** `pages/Competitions.tsx`, `lib/season.ts`
+- **Files:** `pages/Competitions.tsx` (`MeetDetail` is shared by the accordion and the pane), `lib/season.ts`, `lib/useArrowSelect.ts`, `pages/season/CompMacroModal.tsx`, `components/seasonParts.tsx` (`QtModal`)
 - **Data:** `competitions` (shared, filled by the `competition-scrape` skill), `competition_events`, `competition_files`
 - **Access:** uses the timetables row.
 - **Rules:** meets are listed by Level and by Short/Long Course, with a link input and file icons.
+- **Layout (A-123 part 6):** below 1280px each meet opens as an accordion (one at a time under 768px). At 1280px and wider, a selected meet (`?focus=<id>`, replaced in the URL, other params such as `q` kept) shows beside the list and Up / Down move through the filtered meets; "Close ✕" removes `focus`. Inbound links (`/competitions?focus=` and `?q=` from Season) open, scroll to and select the meet. A `focus` not in the upcoming list shows "That competition is no longer in the upcoming list." with the list unsplit. Eligibility and Entry are placeholder buttons awaiting a decision.
 - **Check especially:** that external links open safely (`rel="noopener"`). That shared rows can't be edited by a club user.
 
 ## 10. Swimmers roster and swimmer profile (Swimmers & data)
