@@ -17,7 +17,7 @@ import { usePlanSquads } from "./plans/PlanList";
 import { RoadmapBoard, SuggestionsInbox } from "../components/Roadmap";
 import { useMinWidth } from "../lib/device";
 import { useArrowSelect } from "../lib/useArrowSelect";
-import { confirmLeave, useLeaveGuard } from "../lib/leaveGuard";
+import { useLeaveGuard } from "../lib/leaveGuard";
 
 // App dev (superadmin only): the development action list scored against
 // milestones M0–M6, and "Test as a role" for the real superadmin.
@@ -47,6 +47,33 @@ export function AppDev() {
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  // Unsaved editor text, by editor ("new" or a task id), kept here rather than in the editor
+  // so it survives the editor moving between the pane and its row (crossing 1280px), and so
+  // the leave guard always covers exactly what's unsaved. A confirmed discard clears every
+  // draft and remounts the editors (run), so nothing unguarded is left on screen.
+  const drafts = useRef(new Map<string, Draft>()).current;
+  const [run, setRun] = useState(0);
+  const askFor = (ids: string[]) => !ids.length ? null
+    : ids.length > 1 ? `Discard your unsaved changes to ${ids.map(k => (k === "new" ? "the new action" : k)).join(" and ")}?`
+    : ids[0] === "new" ? "Discard the new action you haven't added yet?" : `Discard your unsaved changes to ${ids[0]}?`;
+  const discard = (ids: string[]) => {
+    if (!ids.length) return;
+    ids.forEach(k => drafts.delete(k));
+    if (ids.includes("new")) setAdding(false);
+    setRun(r => r + 1);
+  };
+  // Leaving the page (menu, links, closing the tab) asks about everything unsaved.
+  useLeaveGuard(() => askFor([...drafts.keys()]), () => discard([...drafts.keys()]), true);
+  /** Before a switch: ask about the drafts it would lose (which), and discard them if agreed. */
+  const okToLose = (which: (k: string) => boolean = () => true) => {
+    const ids = [...drafts.keys()].filter(which);
+    const m = askFor(ids);
+    if (m && !confirm(m)) return false;
+    discard(ids);
+    return true;
+  };
+  // Opening another action: below 1280px the new-action form stays where it is, so it isn't at risk.
+  const okToSwitch = () => okToLose(k => wide || k !== "new");
 
   const all = tasks.data ?? [];
   const scores = useMemo(() => gateScores(all), [all]);
@@ -69,7 +96,7 @@ export function AppDev() {
   /** Open an action (or close with null), asking first if an editor has unsaved changes. */
   const select = (id: string | null) => {
     if (id === openId && !(wide && adding)) return true;
-    if (!confirmLeave()) return false;
+    if (!okToSwitch()) return false;
     setPreDone(null);
     if (wide) setAdding(false);
     setTask(id);
@@ -93,18 +120,27 @@ export function AppDev() {
   const changeStatus = async (task: DevTask, status: string) => {
     if (status === "done" && !task.evidence) { // evidence first: open the editor with its hint
       if (task.id === openId && preDone === task.id) return;
-      if (!confirmLeave()) return;
+      if (!okToSwitch()) return;
       if (wide) setAdding(false);
       setPreDone(task.id); setTask(task.id);
       return;
     }
     setMsg(null);
+    // Update the list (and so an open editor's status) straight away, so a later Save can't write the old status back.
+    qc.setQueryData<DevTask[]>(["dev_tasks"], old => old?.map(x => (x.id === task.id ? { ...x, status } : x)));
     try { await setTaskStatus(task.id, status); setMsg({ text: `${task.id} → ${AD_STATUS_LABEL[status]}.` }); refresh(); }
     catch (e) { setMsg({ text: "Could not update: " + (e as Error).message, error: true }); refresh(); }
   };
 
   const onRoadmapOpen = (id: string) => {
-    if (!confirmLeave()) return;
+    const scroll = () => setTimeout(() => document.getElementById("ad-list")?.scrollIntoView({ behavior: "smooth" }), 50);
+    if (id === openId && !(wide && adding)) { // already open: nothing to lose, just bring it into view
+      if (!wide) { setFs("*"); setFa(""); setGateOnly(false); setQ(id); }
+      else if (!shown.some(x => x.id === id)) { setFs("*"); setFa(""); setGateOnly(false); setQ(""); }
+      scroll();
+      return;
+    }
+    if (!okToSwitch()) return;
     if (wide) {
       // Beside the editor: keep the list browsable, widening the filters only if they hide this action.
       if (!shown.some(x => x.id === id)) { setFs("*"); setFa(""); setGateOnly(false); setQ(""); }
@@ -112,17 +148,17 @@ export function AppDev() {
     setPreDone(null);
     if (wide) setAdding(false);
     setTask(id);
-    setTimeout(() => document.getElementById("ad-list")?.scrollIntoView({ behavior: "smooth" }), 50);
+    scroll();
   };
 
   const toggleAdding = () => {
-    if (adding) { if (confirmLeave()) setAdding(false); return; }
-    if (wide) { if (!confirmLeave()) return; setPreDone(null); setTask(null); }
+    if (adding) { if (okToLose(k => k === "new")) setAdding(false); return; }
+    if (wide) { if (!okToLose()) return; setPreDone(null); setTask(null); }
     setAdding(true);
   };
   const newInitial = (): DevTask => ({ id: nextTaskId(all), title: "", milestone: cur, area: "Specification", priority: "Should", status: "todo", due_on: null, owner_role: null, gate: false, evidence: null, notes: null });
   const onAdded = (id: string) => { setAdding(false); setMsg({ text: `Added ${id}.` }); refresh(); };
-  const editorKey = (id: string) => id + (preDone === id ? ":done" : "");
+  const editorKey = (id: string) => id + (preDone === id ? ":done" : "") + ":" + run;
 
   return (
     <>
@@ -200,7 +236,7 @@ export function AppDev() {
         <label className="inline gap-top"><input type="checkbox" checked={gateOnly} onChange={e => setGateOnly(e.target.checked)} /> Gate actions only</label>
         <button type="button" className="btn primary wide" aria-expanded={adding} onClick={toggleAdding}>{adding ? "Close" : "+ Add action"}</button>
         {adding && !wide && tasks.data && (
-          <TaskEditor isNew tasks={all} initial={newInitial()} onCancel={() => { if (confirmLeave()) setAdding(false); }} onSaved={onAdded} />
+          <TaskEditor key={"new:" + run} draftKey="new" drafts={drafts} isNew tasks={all} initial={newInitial()} onCancel={toggleAdding} onSaved={onAdded} />
         )}
       </section>
 
@@ -259,7 +295,7 @@ export function AppDev() {
                       {statusSelect}
                     </div>
                     {openId === task.id && (
-                      <TaskEditor key={editorKey(task.id)} tasks={all} initial={preDone === task.id ? { ...task, status: "done" } : task} hint={preDone === task.id ? "Add evidence, then Save to mark this done." : undefined}
+                      <TaskEditor key={editorKey(task.id)} draftKey={task.id} drafts={drafts} tasks={all} initial={preDone === task.id ? { ...task, status: "done" } : task} hint={preDone === task.id ? "Add evidence, then Save to mark this done." : undefined}
                         onCancel={() => select(null)} onSaved={id => { setTask(null); setPreDone(null); setMsg({ text: `Saved ${id}.` }); refresh(); }} />
                     )}
                   </li>
@@ -278,12 +314,12 @@ export function AppDev() {
           </div>
           {adding && tasks.data && (
             <>
-              <TaskEditor key="new" isNew tasks={all} initial={newInitial()} onCancel={toggleAdding} onSaved={onAdded} />
+              <TaskEditor key={"new:" + run} draftKey="new" drafts={drafts} isNew tasks={all} initial={newInitial()} onCancel={toggleAdding} onSaved={onAdded} />
             </>
           )}
           {!adding && openTask && (
             <>
-              <TaskEditor key={editorKey(openTask.id)} stayOpen tasks={all} initial={preDone === openTask.id ? { ...openTask, status: "done" } : openTask}
+              <TaskEditor key={editorKey(openTask.id)} draftKey={openTask.id} drafts={drafts} stayOpen tasks={all} initial={preDone === openTask.id ? { ...openTask, status: "done" } : openTask}
                 hint={preDone === openTask.id ? "Add evidence, then Save to mark this done." : undefined}
                 onCancel={() => select(null)} onSaved={() => refresh()} />
             </>
@@ -296,22 +332,30 @@ export function AppDev() {
 }
 
 const norm = (t: DevTask) => JSON.stringify([t.id, t.title, t.milestone, t.area, t.priority, t.status, t.due_on || "", t.owner_role || "", t.gate, t.evidence || "", t.notes || ""]);
+type Draft = { base: DevTask; t: DevTask };
 
 // stayOpen (the pane at 1280px+): a save keeps the editor open and says "Saved" here.
-function TaskEditor({ initial, isNew, stayOpen, tasks, hint, onCancel, onSaved }: { initial: DevTask; isNew?: boolean; stayOpen?: boolean; tasks: DevTask[]; hint?: string; onCancel: () => void; onSaved: (id: string) => void }) {
-  const [t, setT] = useState<DevTask>(initial);
+// drafts: the page's unsaved-text store; the editor picks its draft back up when it remounts.
+function TaskEditor({ initial, isNew, stayOpen, tasks, hint, draftKey, drafts, onCancel, onSaved }: { initial: DevTask; isNew?: boolean; stayOpen?: boolean; tasks: DevTask[]; hint?: string; draftKey: string; drafts: Map<string, Draft>; onCancel: () => void; onSaved: (id: string) => void }) {
+  const saved = drafts.get(draftKey);
+  const [t, setT] = useState<DevTask>(saved?.t ?? initial);
+  // What the fields held when opened or last saved: anything different is unsaved.
+  const [base, setBase] = useState<DevTask>(saved?.base ?? initial);
   const [msg, setMsg] = useState<Msg>(hint ? { text: hint, error: true } : null);
   const [busy, setBusy] = useState(false);
   const [dropConfirm, setDropConfirm] = useState(false);
-  // What the fields held when opened or last saved: anything different is unsaved.
-  const base = useRef(norm(initial));
-  const now = useRef(t);
-  now.current = t;
-  useLeaveGuard(
-    () => (norm(now.current) === base.current ? null : isNew ? "Discard the new action you haven't added yet?" : `Discard your unsaved changes to ${initial.id}?`),
-    () => { base.current = norm(now.current); },
-    true
-  );
+  useEffect(() => {
+    if (norm(t) === norm(base)) drafts.delete(draftKey); else drafts.set(draftKey, { base, t });
+  }, [t, base, drafts, draftKey]);
+  // The status changed from the list (its row): follow it unless it was changed here.
+  const lastStatus = useRef(initial.status);
+  useEffect(() => {
+    const prev = lastStatus.current;
+    if (isNew || initial.status === prev) return;
+    lastStatus.current = initial.status;
+    setT(x => (x.status === prev ? { ...x, status: initial.status } : x));
+    setBase(x => ({ ...x, status: initial.status }));
+  }, [initial.status, isNew]);
   const p = `te-${isNew ? "new" : initial.id}`;
   const set = <K extends keyof DevTask>(k: K, v: DevTask[K]) => setT(x => ({ ...x, [k]: v }));
   const save = async (override?: Partial<DevTask>) => {
@@ -321,8 +365,9 @@ function TaskEditor({ initial, isNew, stayOpen, tasks, hint, onCancel, onSaved }
     setBusy(true);
     try {
       if (isNew) await addTask(row); else await saveTask(initial.id, row);
-      base.current = norm(row);
-      if (stayOpen) { setT(row); setDropConfirm(false); setMsg({ text: `Saved ${row.id}.` }); }
+      drafts.delete(draftKey);
+      setT(row); setBase(row);
+      if (stayOpen) { setDropConfirm(false); setMsg({ text: `Saved ${row.id}.` }); }
       onSaved(row.id);
     }
     catch (e) { setMsg({ text: (isNew ? "Could not add: " : "Could not save: ") + (e as Error).message, error: true }); }

@@ -6,7 +6,7 @@ The version shown in the app footer comes from `package.json`. Bump it when a re
 *Developer-only screen (App dev); nobody else sees a change.*
 - **On screens 1280px and wider, opening an action (or a Roadmap card) keeps the milestone-grouped list on the left** and shows the editor on the right. ↑ and ↓ move through the list in the order shown; "Close ✕" returns to the full page. The open action is kept in the address as `?task=<id>`.
 - **Save keeps the action open** and says "Saved" beside it; the list refreshes. "+ Add action" opens in the same right-hand pane.
-- **Unsaved changes are protected:** moving to another action, closing, Cancel, a Roadmap card, "+ Add action" or choosing Done without evidence asks "Discard your unsaved changes…?" first (on phones too). While an action is open beside the list, its own status dropdown in the list is locked; change the status in the editor.
+- **Unsaved changes are protected:** moving to another action, closing, Cancel, a Roadmap card, "+ Add action" or choosing Done without evidence asks "Discard your unsaved changes…?" first (on phones too). On phones a half-written new action isn't affected by opening another action, so that doesn't ask. Unsaved text also survives the screen crossing 1280px (e.g. a resized window). While an action is open beside the list, its own status dropdown in the list is locked; on phones, changing the open action's status in its row now updates the editor too, so a later Save no longer puts the old status back.
 - A Roadmap card on a computer no longer narrows the search to that one action; filters only widen if they would hide it. Phones and smaller screens otherwise work as before.
 
 ## Unreleased — Feedback asks before you leave with unsaved work (A-123 part 4)
