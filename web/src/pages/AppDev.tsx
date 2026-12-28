@@ -53,6 +53,8 @@ export function AppDev() {
   // draft and remounts the editors (run), so nothing unguarded is left on screen.
   const drafts = useRef(new Map<string, Draft>()).current;
   const [run, setRun] = useState(0);
+  // Bumped when Done-without-evidence opens an editor, so it remounts with the hint.
+  const [hintRun, setHintRun] = useState(0);
   const askFor = (ids: string[]) => !ids.length ? null
     : ids.length > 1 ? `Discard your unsaved changes to ${ids.map(k => (k === "new" ? "the new action" : k)).join(" and ")}?`
     : ids[0] === "new" ? "Discard the new action you haven't added yet?" : `Discard your unsaved changes to ${ids[0]}?`;
@@ -122,7 +124,10 @@ export function AppDev() {
       if (task.id === openId && preDone === task.id) return;
       if (!okToSwitch()) return;
       if (wide) setAdding(false);
-      setPreDone(task.id); setTask(task.id);
+      // "Done" goes in as an unsaved change over the real row, so after a save the saved row
+      // (and whatever the user picks next) is what the editor shows.
+      drafts.set(task.id, { ...drafts.get(task.id), status: "done" });
+      setPreDone(task.id); setHintRun(n => n + 1); setTask(task.id);
       return;
     }
     setMsg(null);
@@ -158,7 +163,7 @@ export function AppDev() {
   };
   const newInitial = (): DevTask => ({ id: nextTaskId(all), title: "", milestone: cur, area: "Specification", priority: "Should", status: "todo", due_on: null, owner_role: null, gate: false, evidence: null, notes: null });
   const onAdded = (id: string) => { setAdding(false); setMsg({ text: `Added ${id}.` }); refresh(); };
-  const editorKey = (id: string) => id + (preDone === id ? ":done" : "") + ":" + run;
+  const editorKey = (id: string) => `${id}:${run}:${hintRun}`;
 
   return (
     <>
@@ -295,7 +300,7 @@ export function AppDev() {
                       {statusSelect}
                     </div>
                     {openId === task.id && (
-                      <TaskEditor key={editorKey(task.id)} draftKey={task.id} drafts={drafts} tasks={all} initial={preDone === task.id ? { ...task, status: "done" } : task} hint={preDone === task.id ? "Add evidence, then Save to mark this done." : undefined}
+                      <TaskEditor key={editorKey(task.id)} draftKey={task.id} drafts={drafts} tasks={all} initial={task} hint={preDone === task.id ? "Add evidence, then Save to mark this done." : undefined}
                         onCancel={() => select(null)} onSaved={id => { setTask(null); setPreDone(null); setMsg({ text: `Saved ${id}.` }); refresh(); }} />
                     )}
                   </li>
@@ -319,9 +324,9 @@ export function AppDev() {
           )}
           {!adding && openTask && (
             <>
-              <TaskEditor key={editorKey(openTask.id)} draftKey={openTask.id} drafts={drafts} stayOpen tasks={all} initial={preDone === openTask.id ? { ...openTask, status: "done" } : openTask}
+              <TaskEditor key={editorKey(openTask.id)} draftKey={openTask.id} drafts={drafts} stayOpen tasks={all} initial={openTask}
                 hint={preDone === openTask.id ? "Add evidence, then Save to mark this done." : undefined}
-                onCancel={() => select(null)} onSaved={() => refresh()} />
+                onCancel={() => select(null)} onSaved={() => { setPreDone(null); refresh(); }} />
             </>
           )}
         </section>
