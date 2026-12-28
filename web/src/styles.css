@@ -720,7 +720,7 @@ dialog.modal::backdrop { background: rgba(11, 37, 69, .45); }
 @media (min-width: 600px) { .drill-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1100px) { .drill-grid { grid-template-columns: repeat(3, 1fr); } }
 .drill-tile { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 6px 12px 10px; display: flex; flex-direction: column; }
-.drill-tile.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 168, 232, .25); }
+.drill-tile.ticked { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 168, 232, .25); }
 .drill-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .drill-check { display: flex; align-items: center; justify-content: center; margin: 0; min-width: 44px; min-height: 44px; cursor: pointer; }
 .drill-check input { width: 22px; height: 22px; margin: 0; }
@@ -2037,3 +2037,24 @@ table.data thead th.own { color: #9B1C17; }
 .ad-pane-head .pane-close { margin: 0; }
 .ad-pane .task-edit { margin-top: 0; }
 .ad-pane > * { max-width: 760px; }
+
+/* A-123 part 5: Drills & skills list beside the open drill. In the list, a ticked drill
+   (for "Attach to plan") keeps the accent border; the open drill gets the selected fill. */
+.drill-tile.compact { flex-direction: row; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; }
+/* 36px tick target; negative margins keep the row as tight as the 28px name button. */
+.drill-tile.compact .drill-check { min-width: 36px; min-height: 36px; margin: -4px -4px -4px -6px; }
+.drill-tile.compact .drill-check input { width: 18px; height: 18px; }
+.drill-tile.compact .drill-tile-main { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.drill-tile.compact .drill-name { font-weight: 700; }
+.drill-tile.compact .chip { flex: none; }
+.drill-tile.current, .drill-tile.current:hover { background: #e8f4fb; border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.drill-tile.current.ticked { box-shadow: inset 3px 0 0 var(--accent), 0 0 0 2px rgba(0, 168, 232, .25); }
+.drill-pane-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.drill-pane-head h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+.drill-pane-head .drill-tile-actions .link-btn { min-height: 28px; }
+@media (min-width: 1280px) {
+  .pane-layout.split .drill-grid { grid-template-columns: 1fr; gap: 6px; }
+  .pane-layout.split .drill-section { margin-top: 14px; }
+  .pane-layout.split .attach-bar { bottom: 0; }
+  .pane-detail.drill-pane > .card, .pane-detail.drill-pane > .pane-close { max-width: 760px; }
+}
