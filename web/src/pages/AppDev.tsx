@@ -331,42 +331,45 @@ export function AppDev() {
   );
 }
 
-const norm = (t: DevTask) => JSON.stringify([t.id, t.title, t.milestone, t.area, t.priority, t.status, t.due_on || "", t.owner_role || "", t.gate, t.evidence || "", t.notes || ""]);
-type Draft = { base: DevTask; t: DevTask };
+// A draft holds only the fields the user changed. The editor shows them over the latest
+// row, so anything changed elsewhere (a status set from the list) shows through unless the
+// user changed that field here, also when the editor remounts and picks its draft back up.
+type Draft = Partial<DevTask>;
+const same = (a: unknown, b: unknown) => (a ?? "") === (b ?? "");
 
 // stayOpen (the pane at 1280px+): a save keeps the editor open and says "Saved" here.
 // drafts: the page's unsaved-text store; the editor picks its draft back up when it remounts.
 function TaskEditor({ initial, isNew, stayOpen, tasks, hint, draftKey, drafts, onCancel, onSaved }: { initial: DevTask; isNew?: boolean; stayOpen?: boolean; tasks: DevTask[]; hint?: string; draftKey: string; drafts: Map<string, Draft>; onCancel: () => void; onSaved: (id: string) => void }) {
-  const saved = drafts.get(draftKey);
-  const [t, setT] = useState<DevTask>(saved?.t ?? initial);
-  // What the fields held when opened or last saved: anything different is unsaved.
-  const [base, setBase] = useState<DevTask>(saved?.base ?? initial);
+  const qc = useQueryClient();
+  const [changes, setChanges] = useState<Draft>(() => drafts.get(draftKey) ?? {});
+  const t: DevTask = { ...initial, ...changes };
   const [msg, setMsg] = useState<Msg>(hint ? { text: hint, error: true } : null);
   const [busy, setBusy] = useState(false);
   const [dropConfirm, setDropConfirm] = useState(false);
+  const dirty = (Object.keys(changes) as (keyof DevTask)[]).some(k => !same(changes[k], initial[k]));
   useEffect(() => {
-    if (norm(t) === norm(base)) drafts.delete(draftKey); else drafts.set(draftKey, { base, t });
-  }, [t, base, drafts, draftKey]);
-  // The status changed from the list (its row): follow it unless it was changed here.
-  const lastStatus = useRef(initial.status);
-  useEffect(() => {
-    const prev = lastStatus.current;
-    if (isNew || initial.status === prev) return;
-    lastStatus.current = initial.status;
-    setT(x => (x.status === prev ? { ...x, status: initial.status } : x));
-    setBase(x => ({ ...x, status: initial.status }));
-  }, [initial.status, isNew]);
+    if (dirty) drafts.set(draftKey, changes); else drafts.delete(draftKey);
+  }, [dirty, changes, drafts, draftKey]);
   const p = `te-${isNew ? "new" : initial.id}`;
-  const set = <K extends keyof DevTask>(k: K, v: DevTask[K]) => setT(x => ({ ...x, [k]: v }));
+  const set = <K extends keyof DevTask>(k: K, v: DevTask[K]) => setChanges(c => {
+    const n = { ...c };
+    if (same(v, initial[k])) delete n[k]; else n[k] = v;
+    return n;
+  });
   const save = async (override?: Partial<DevTask>) => {
     const row = { ...t, ...override, id: isNew ? t.id.trim().toUpperCase() : t.id };
     const bad = validateTask(row, !!isNew, tasks);
     if (bad) { setMsg({ text: bad, error: true }); return; }
     setBusy(true);
     try {
-      if (isNew) await addTask(row); else await saveTask(initial.id, row);
+      if (isNew) await addTask(row);
+      else {
+        await saveTask(initial.id, row);
+        // Show the saved row at once (the editor reads over it) until the list reloads.
+        qc.setQueryData<DevTask[]>(["dev_tasks"], old => old?.map(x => (x.id === initial.id ? { ...x, ...row } : x)));
+      }
       drafts.delete(draftKey);
-      setT(row); setBase(row);
+      setChanges({});
       if (stayOpen) { setDropConfirm(false); setMsg({ text: `Saved ${row.id}.` }); }
       onSaved(row.id);
     }
