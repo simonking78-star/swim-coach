@@ -3,7 +3,7 @@
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
 ## Unreleased — Changing club asks before losing an unsaved Feedback entry (A-211)
-- **With a half-written Feedback entry or an unsaved AI parent update, choosing another club now asks "Discard the unsaved entry for <name>?"** first. Cancel keeps the club, the swimmer and what you've written; OK changes club as before. This applies to the club picker in the top bar on a computer and the one on the page on a phone.
+- **With a half-written swimmer Feedback entry or an unsaved AI parent update, choosing another club in the top bar now asks "Discard the unsaved entry for <name>?"** first. Cancel keeps the club, the swimmer and what you've written; OK changes club as before. (On a phone the club picker is on the Swimmer step, and moving there already asks.) Squad feedback isn't covered yet.
 - Nothing asks when there is nothing unsaved. App dev drafts aren't tied to a club, so changing club there doesn't ask and doesn't lose them. Only people with more than one club see a club picker.
 
 ## Unreleased — App dev action list beside the editor on a computer (A-123 part 7)
