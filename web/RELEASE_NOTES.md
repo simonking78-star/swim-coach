@@ -6,6 +6,9 @@ The version shown in the app footer comes from `package.json`. Bump it when a re
 - **With a half-written swimmer Feedback entry or an unsaved AI parent update, choosing another club in the top bar now asks "Discard the unsaved entry for <name>?"** first. Cancel keeps the club, the swimmer and what you've written; OK changes club as before. (On a phone the club picker is on the Swimmer step, and moving there already asks.) Squad feedback isn't covered yet.
 - Nothing asks when there is nothing unsaved. App dev drafts aren't tied to a club, so changing club there doesn't ask and doesn't lose them. Only people with more than one club see a club picker.
 
+## Unreleased — Linking a parent or swimmer account finds active swimmers only (A-210)
+- **Admin → Users & roles: the swimmer search used to link a parent or swimmer account now lists active swimmers only.** Deactivated ("Archived swimmer …") swimmers no longer appear, so an account can't be linked to one. Admin → Deactivate still lists them, as before.
+
 ## Unreleased — App dev action list beside the editor on a computer (A-123 part 7)
 *Developer-only screen (App dev); nobody else sees a change.*
 - **On screens 1280px and wider, opening an action (or a Roadmap card) keeps the milestone-grouped list on the left** and shows the editor on the right. ↑ and ↓ move through the list in the order shown; "Close ✕" returns to the full page. The open action is kept in the address as `?task=<id>`.

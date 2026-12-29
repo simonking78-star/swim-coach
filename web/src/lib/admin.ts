@@ -246,10 +246,11 @@ export async function unlinkSwimmer(userId: string, swimmerId: string) {
   const { error } = await sb.from("user_swimmers").delete().eq("user_id", userId).eq("swimmer_id", swimmerId);
   if (error) throw error;
 }
-export async function searchSwimmers(club: string | null, q: string, activeOnly: boolean) {
+// Active swimmers only: deactivated swimmers vanish from every search except Admin → Deactivate.
+export async function searchSwimmers(club: string | null, q: string) {
   let query = sb.from("swimmers").select(`id, full_name, ${SWIMMER_SQUAD}`).ilike("full_name", `%${q}%`).order("full_name").limit(8);
   if (club) query = query.eq("club_id", clubIdOf(club));
-  if (activeOnly) query = query.eq("active", true);
+  query = query.eq("active", true);
   const { data, error } = await query;
   if (error) throw error;
   return flatSquad((data ?? []) as unknown as { id: string; full_name: string; sq: { name: string } | null }[]);
