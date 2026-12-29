@@ -49,7 +49,7 @@ export function Users() {
 
   useEffect(() => { if (!club && adminClubs.length) setClub(adminClubs.includes(currentClub ?? "") ? currentClub! : adminClubs[0]); }, [adminClubs, club, currentClub]);
   const squads = usePlanSquads(club || null);
-  const hits = useQuery({ queryKey: ["ua_search", club, sq.trim()], enabled: sq.trim().length >= 2 && !!club, queryFn: () => searchSwimmers(club, sq.trim(), false) });
+  const hits = useQuery({ queryKey: ["ua_search", club, sq.trim()], enabled: sq.trim().length >= 2 && !!club, queryFn: () => searchSwimmers(club, sq.trim()) });
 
   const changeRole = (r: Role) => {
     setRole(r);

@@ -424,7 +424,7 @@ function RoleTest() {
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
   const squads = usePlanSquads(club || null);
-  const hits = useQuery({ queryKey: ["rt_search", club, sq.trim()], enabled: sq.trim().length >= 2, queryFn: () => searchSwimmers(club || null, sq.trim(), true) });
+  const hits = useQuery({ queryKey: ["rt_search", club, sq.trim()], enabled: sq.trim().length >= 2, queryFn: () => searchSwimmers(club || null, sq.trim()) });
 
   const start = async () => {
     setMsg(null);
