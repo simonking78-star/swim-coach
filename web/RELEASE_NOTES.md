@@ -2,6 +2,10 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Changing club asks before losing an unsaved Feedback entry (A-211)
+- **With a half-written Feedback entry or an unsaved AI parent update, choosing another club now asks "Discard the unsaved entry for <name>?"** first. Cancel keeps the club, the swimmer and what you've written; OK changes club as before. This applies to the club picker in the top bar on a computer and the one on the page on a phone.
+- Nothing asks when there is nothing unsaved. App dev drafts aren't tied to a club, so changing club there doesn't ask and doesn't lose them. Only people with more than one club see a club picker.
+
 ## Unreleased — App dev action list beside the editor on a computer (A-123 part 7)
 *Developer-only screen (App dev); nobody else sees a change.*
 - **On screens 1280px and wider, opening an action (or a Roadmap card) keeps the milestone-grouped list on the left** and shows the editor on the right. ↑ and ↓ move through the list in the order shown; "Close ✕" returns to the full page. The open action is kept in the address as `?task=<id>`.
@@ -27,7 +31,7 @@ The version shown in the app footer comes from `package.json`. Bump it when a re
 - **Leaving Feedback with a half-written entry or an unsaved AI parent update now asks "Discard the unsaved entry for <name>?"** first. This covers the menu (including "Feedback" itself on a computer, which would close the open swimmer), links to other pages, switching to Squads, signing out, and closing or reloading the tab (the browser asks there). Choose Cancel to stay and keep what you've written; on a phone the menu closes so you're straight back at the form.
 - **On phones, moving to another step** (History, Swimmer, Parent update) **or tapping "Change"** with something unsaved now asks too. Before, the text was lost without a word.
 - Nothing asks when there is nothing unsaved or straight after a save.
-- **Still not covered:** the browser's Back button, changing club, and a tablet turned so the screen crosses 1280px. Some phone browsers (notably iPhone Safari) may not show the close-or-reload prompt.
+- **Still not covered:** the browser's Back button and a tablet turned so the screen crosses 1280px. Some phone browsers (notably iPhone Safari) may not show the close-or-reload prompt.
 
 ## Unreleased — "/" reaches more search boxes (A-209)
 - **Pressing / now goes to the swimmer search** on Compare swimmers, on a swimmer's profile ("Find another swimmer…"), and in Admin and Data protection where you pick a swimmer by name. On Compare it goes to whichever swimmer box is still empty. Nothing else changes, and shortcuts still never fire while you're typing.

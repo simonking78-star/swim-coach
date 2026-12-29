@@ -6,18 +6,29 @@ import { useEffect, useRef } from "react";
 // The guard is consulted when:
 //   - an in-app link (menu, page link) goes to another page — useLinkGuard, once in Layout
 //   - the page itself calls confirmLeave() before switching mode
+//   - the club is changed in the club picker — confirmClubChange (A-211), only for guards
+//     registered with clubScoped, whose work belongs to the club and is cleared by a change
 //   - the tab is closed or reloaded — the browser's own "Leave site?" prompt
 // Browser Back is not covered: BrowserRouter can't cancel it.
 
 // samePage: the work is also lost when only the query string changes (the Feedback
 // side-by-side view keeps the open swimmer in ?swimmer=), so links to the same page ask too.
-type Guard = { message: () => string | null; discard: () => void; samePage: boolean };
+type Guard = { message: () => string | null; discard: () => void; samePage: boolean; clubScoped: boolean };
 const guards = new Set<Guard>();
 
 /** True when it's fine to leave: nothing unsaved, or the user agreed to discard it. */
 export function confirmLeave(samePageOnly = false): boolean {
+  return ask(g => !samePageOnly || g.samePage);
+}
+
+/** True when it's fine to change club: no club-scoped unsaved work, or the user agreed to discard it. */
+export function confirmClubChange(): boolean {
+  return ask(g => g.clubScoped);
+}
+
+function ask(applies: (g: Guard) => boolean): boolean {
   for (const g of guards) {
-    if (samePageOnly && !g.samePage) continue;
+    if (!applies(g)) continue;
     const m = g.message();
     if (!m) continue;
     if (!confirm(m)) return false;
@@ -26,11 +37,11 @@ export function confirmLeave(samePageOnly = false): boolean {
   return true;
 }
 
-export function useLeaveGuard(message: () => string | null, discard: () => void, samePage = false) {
-  const ref = useRef({ message, discard, samePage });
-  ref.current = { message, discard, samePage };
+export function useLeaveGuard(message: () => string | null, discard: () => void, samePage = false, clubScoped = false) {
+  const ref = useRef({ message, discard, samePage, clubScoped });
+  ref.current = { message, discard, samePage, clubScoped };
   useEffect(() => {
-    const g: Guard = { message: () => ref.current.message(), discard: () => ref.current.discard(), get samePage() { return ref.current.samePage; } };
+    const g: Guard = { message: () => ref.current.message(), discard: () => ref.current.discard(), get samePage() { return ref.current.samePage; }, get clubScoped() { return ref.current.clubScoped; } };
     guards.add(g);
     const onUnload = (e: BeforeUnloadEvent) => { if (g.message()) { e.preventDefault(); e.returnValue = ""; } };
     addEventListener("beforeunload", onUnload);

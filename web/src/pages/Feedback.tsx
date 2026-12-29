@@ -101,7 +101,7 @@ function SwimmerFeedback({ editable }: { editable: boolean }) {
     if (!d.form && !d.update) return null;
     return `Discard the unsaved ${d.form ? "entry" : "parent update"} for ${swimmer?.full_name ?? "this swimmer"}?`;
   };
-  useLeaveGuard(leaveMessage, clearDirty);
+  useLeaveGuard(leaveMessage, clearDirty, false, true);
   // On phones only the current step is mounted, so leaving the step (or changing
   // swimmer) loses what's in it: ask first.
   const okToLeaveStep = () => {
@@ -241,7 +241,7 @@ function SwimmerFeedbackSplit({ editable }: { editable: boolean }) {
     return true;
   };
   // Leaving Feedback (menu, links, closing the tab) asks the same question.
-  useLeaveGuard(leaveMessage, clearDirty, true);
+  useLeaveGuard(leaveMessage, clearDirty, true, true);
   const toTop = () => paneRef.current?.scrollTo(0, 0);
   // Choosing a swimmer replaces the history entry, so browser Back leaves Feedback
   // instead of swapping swimmers underneath a half-written entry.
