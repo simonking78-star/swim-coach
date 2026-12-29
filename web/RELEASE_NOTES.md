@@ -2,6 +2,9 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Linking a parent or swimmer account finds active swimmers only (A-210)
+- **Admin → Users & roles: the swimmer search used to link a parent or swimmer account now lists active swimmers only.** Deactivated ("Archived swimmer …") swimmers no longer appear, so an account can't be linked to one. Admin → Deactivate still lists them, as before.
+
 ## Unreleased — App dev action list beside the editor on a computer (A-123 part 7)
 *Developer-only screen (App dev); nobody else sees a change.*
 - **On screens 1280px and wider, opening an action (or a Roadmap card) keeps the milestone-grouped list on the left** and shows the editor on the right. ↑ and ↓ move through the list in the order shown; "Close ✕" returns to the full page. The open action is kept in the address as `?task=<id>`.
