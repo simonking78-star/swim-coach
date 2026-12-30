@@ -1,3 +1,4 @@
+import { strokeCompact } from "../../lib/strokes";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -189,7 +190,7 @@ function WeekPlan({ data, club, canPlan }: { data: TimetablesData; club: string;
                         {ev.note && <div className="dim small">{ev.note}</div>}
                         {canSeries && !d.brk && <button type="button" className="link-btn" aria-expanded={editing === key} onClick={() => setEditing(editing === key ? null : key)}>Edit this date</button>}
                         {editing === key && <DateEditor ts={r.ts} date={d.date} ov={ov} onDone={async () => { setEditing(null); await Promise.all([qc.invalidateQueries({ queryKey: ["tt_overrides"] }), qc.invalidateQueries({ queryKey: ["att_slots"] })]); }} />}
-                        {r.m?.stroke_focus && <div className="small">Stroke focus: {r.m.stroke_focus}</div>}
+                        {r.m?.stroke_focus && <div className="small">Stroke focus: {strokeCompact(r.m.stroke_focus)}</div>}
                         {r.m?.outline && <div className="dim small">{r.m.outline.length > 110 ? r.m.outline.slice(0, 107) + "…" : r.m.outline}</div>}
                         {r.plan ? (
                           <Link className="wk-plan" to={`/sessions/${r.plan.id}`} state={{ from: "/timetables" }}>

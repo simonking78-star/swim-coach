@@ -1,3 +1,4 @@
+import { strokeCompact } from "../../lib/strokes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -411,7 +412,7 @@ function SeasonPane({ season, ctx, squadId, squadName, date, planId, onSession }
             {ctx.session
               ? <div className="micro-sess">
                   <p className="micro-when">{fmtWhen(ctx.session.session_date, ctx.session.start_time, ctx.session.end_time)}</p>
-                  {ctx.session.stroke_focus && <p>Stroke focus: <strong>{ctx.session.stroke_focus}</strong></p>}
+                  {ctx.session.stroke_focus && <p>Stroke focus: <strong>{strokeCompact(ctx.session.stroke_focus)}</strong></p>}
                   {ctx.session.outline && <p className="dim pre">{ctx.session.outline}</p>}
                 </div>
               : <p className="dim small">No session outlined for this date in the micro-cycle.</p>}
