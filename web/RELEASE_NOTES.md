@@ -2,8 +2,12 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Squad feedback asks before losing an unsaved entry (A-214)
+- **With a half-written squad Feedback entry, moving away now asks "Discard the unsaved squad entry for <squad>?"** first: the Squad or History step, another squad or a "Recently logged" row, "Start new instead", the Swimmers button, a menu link, signing out or choosing another club. Cancel keeps everything as you typed it; OK carries on as before. Reloading or closing the tab shows the browser's own "Leave site?" warning.
+- Nothing asks when nothing has changed, including when you open "Update" on a string and leave the pre-filled stroke, drills and weeks as they were. Saving never asks.
+
 ## Unreleased — Changing club asks before losing an unsaved Feedback entry (A-211)
-- **With a half-written swimmer Feedback entry or an unsaved AI parent update, choosing another club in the top bar now asks "Discard the unsaved entry for <name>?"** first. Cancel keeps the club, the swimmer and what you've written; OK changes club as before. (On a phone the club picker is on the Swimmer step, and moving there already asks.) Squad feedback isn't covered yet.
+- **With a half-written swimmer Feedback entry or an unsaved AI parent update, choosing another club in the top bar now asks "Discard the unsaved entry for <name>?"** first. Cancel keeps the club, the swimmer and what you've written; OK changes club as before. (On a phone the club picker is on the Swimmer step, and moving there already asks.)
 - Nothing asks when there is nothing unsaved. App dev drafts aren't tied to a club, so changing club there doesn't ask and doesn't lose them. Only people with more than one club see a club picker.
 
 ## Unreleased — Linking a parent or swimmer account finds active swimmers only (A-210)
