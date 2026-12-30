@@ -1,3 +1,4 @@
+import { strokeCompact } from "../../lib/strokes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -234,7 +235,7 @@ export function PlanEditor() {
             {SKILLS.map(k => (
               <label key={k} className={"skill" + (skills.includes(k) ? " on" : "")}>
                 <input type="checkbox" checked={skills.includes(k)} onChange={e => { focusChanged(); setSkills(s => SKILLS.filter(x => (x === k ? e.target.checked : s.includes(x)))); }} />
-                {k}
+                {strokeCompact(k)}
               </label>
             ))}
           </div>

@@ -1,3 +1,4 @@
+import { strokeCompact } from "./strokes";
 import { pdfSafe } from "./feedbackPdf";
 import { blockDistance, normSkill, parseSetLine, type Plan } from "./plans";
 import type { FullDrill } from "./drills";
@@ -30,7 +31,7 @@ export async function buildPlanPdf(plan: Plan, squadName?: string) {
   if (plan.pool_size) meta.push(plan.pool_size + " pool");
   if (plan.total_distance_m) meta.push(plan.total_distance_m.toLocaleString("en-GB") + "m total");
   if (plan.training_zone) meta.push("Zone: " + plan.training_zone);
-  if ((plan.stroke_skills || []).length) meta.push(plan.stroke_skills!.map(normSkill).join(", "));
+  if ((plan.stroke_skills || []).length) meta.push(plan.stroke_skills!.map(k => strokeCompact(normSkill(k))).join(", "));
   font("normal", 9.5, TEXT);
   doc.text(pdfSafe(meta.join("   ·   ")), marginL, 58);
   doc.setDrawColor(...TEXT); doc.setLineWidth(RULE); doc.line(marginL, 68, pageW - 40, 68);

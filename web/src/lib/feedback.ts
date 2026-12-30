@@ -1,3 +1,4 @@
+import { strokeLong } from "./strokes";
 import { useEffect, useState } from "react";
 import { sb } from "./supabase";
 import { loadAllDrills } from "./drills";
@@ -11,8 +12,8 @@ import { loadClubSquads } from "./squadOrder";
 
 /** Stored category values (kept exactly as the current app saves them). */
 export const CATEGORIES = ["Free", "Back", "Breast", "Fly", "Dive", "Transition", "Touch turn", "Tumble turn", "Training mindset", "Racing mindset"];
-export const CATEGORY_LABEL: Record<string, string> = { Free: "Freestyle", Back: "Backstroke", Breast: "Breaststroke", Fly: "Butterfly" };
-export const catLabel = (c: string | null | undefined) => (c ? CATEGORY_LABEL[c] ?? c : "");
+/** Long label: strokes from the one lookup (strokes.ts); Dive, turns and mindsets as stored. */
+export const catLabel = (c: string | null | undefined) => strokeLong(c);
 
 export const STATUSES = ["Not discussed", "Started", "Developing", "Embedded"] as const;
 export type FbStatus = (typeof STATUSES)[number];

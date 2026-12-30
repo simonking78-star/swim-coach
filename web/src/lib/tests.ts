@@ -1,3 +1,4 @@
+import { strokeCompact } from "./strokes";
 import { sb } from "./supabase";
 import { looksOffline, queueWrite } from "./offline";
 import { clubIdOf, clubCols, clubNameOf, SWIMMER_SQUAD, flatSquad } from "./clubs";
@@ -175,7 +176,7 @@ export function parseMmss(v: string): number | null {
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 }
-export const roundLabel = (r: Round, v: RoundValues) => `${v.reps} × ${v.distance} ${r.stroke === "Individual Medley" ? "IM" : r.stroke}${v.interval ? ` @ ${mmss(v.interval)}` : ""}`;
+export const roundLabel = (r: Round, v: RoundValues) => `${v.reps} × ${v.distance} ${strokeCompact(r.stroke)}${v.interval ? ` @ ${mmss(v.interval)}` : ""}`;
 
 // ---------------------------------------------------------------------------
 // Data
