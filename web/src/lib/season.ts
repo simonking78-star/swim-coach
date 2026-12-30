@@ -1,3 +1,4 @@
+import { strokeCompact } from "./strokes";
 import { sb } from "./supabase";
 import { isoAdd, fmtDate, fetchAll } from "./util";
 import type { Micro, MicroSession, SeasonCtx } from "./plans";
@@ -9,9 +10,8 @@ import { clubIdOf, clubCols } from "./clubs";
 export const DAYS_SHORT = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const DAYS_LONG = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export const POOLS = ["17m", "25m", "50m"];
+/** Stored values, kept as they are; labels come from strokes.ts (long in the dropdown, compact in the summary). */
 export const MI_STROKES = ["Free", "Back", "Brs", "Fly", "IM"];
-/** Long labels for dropdowns; the stored values above stay as they are. */
-export const MI_STROKE_LABEL: Record<string, string> = { Free: "Freestyle", Back: "Backstroke", Brs: "Breaststroke", Fly: "Butterfly", IM: "Individual Medley" };
 export const DESIGNATIONS: Record<string, string> = { target: "Target", qualifying: "Qualifying", train_through: "Train-through", team: "Team" };
 /** [event no, SC name, LC name or null when not swum long course] */
 export const EVENTS_18: [number, string, string | null][] = [
@@ -600,7 +600,7 @@ export function dayStroke(w: MiWeek, date: string): string {
 export function daySummary(w: MiWeek): string {
   if (!w.wc) return "";
   const bits: string[] = [];
-  for (let k = 0; k < 7; k++) { const v = dayStroke(w, isoAdd(w.wc, k)); if (v) bits.push(`${DAYS_SHORT[k + 1]} ${v === "*" ? "Mixed" : v}`); }
+  for (let k = 0; k < 7; k++) { const v = dayStroke(w, isoAdd(w.wc, k)); if (v) bits.push(`${DAYS_SHORT[k + 1]} ${v === "*" ? "Mixed" : strokeCompact(v)}`); }
   return bits.join(" · ");
 }
 

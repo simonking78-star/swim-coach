@@ -1,5 +1,5 @@
 import type { FbEntry, SwimmerLite } from "./feedback";
-import { CATEGORIES, CATEGORY_LABEL } from "./feedback";
+import { CATEGORIES, catLabel } from "./feedback";
 import { fmtDate } from "./util";
 
 // Swimmer feedback → PDF. Same layout as the current app's buildFeedbackPdf():
@@ -94,7 +94,7 @@ export async function buildFeedbackPdf(swimmer: SwimmerLite, rows: FbEntry[]) {
     doc.line(marginL, y, pageW - marginL, y);
     y += 16;
     doc.setFont("helvetica", "bold"); doc.setFontSize(14.5); doc.setTextColor(...NAVY);
-    doc.text(pdfSafe(CATEGORY_LABEL[g.category] || g.category), marginL, y + 12);
+    doc.text(pdfSafe(catLabel(g.category) || g.category), marginL, y + 12);
     y += 26;
     g.rows.forEach((r, i) => {
       const L = i === 0 ? first : entryLines(r);

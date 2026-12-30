@@ -1,3 +1,4 @@
+import { strokeCompact } from "../../lib/strokes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -200,7 +201,7 @@ export function PlanEditor() {
                 {ctx.session
                   ? <div className="micro-sess">
                       <p className="micro-when">{fmtWhen(ctx.session.session_date, ctx.session.start_time, ctx.session.end_time)}</p>
-                      {ctx.session.stroke_focus && <p>Stroke focus: {ctx.session.stroke_focus}</p>}
+                      {ctx.session.stroke_focus && <p>Stroke focus: {strokeCompact(ctx.session.stroke_focus)}</p>}
                       {ctx.session.outline && <p className="dim pre">{ctx.session.outline}</p>}
                     </div>
                   : <p className="dim">No session outlined for this date in the micro-cycle.</p>}
@@ -234,7 +235,7 @@ export function PlanEditor() {
             {SKILLS.map(k => (
               <label key={k} className={"skill" + (skills.includes(k) ? " on" : "")}>
                 <input type="checkbox" checked={skills.includes(k)} onChange={e => { focusChanged(); setSkills(s => SKILLS.filter(x => (x === k ? e.target.checked : s.includes(x)))); }} />
-                {k}
+                {strokeCompact(k)}
               </label>
             ))}
           </div>

@@ -1,3 +1,4 @@
+import { strokeCompact } from "../../lib/strokes";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { fmtDate, fmtDdMm, isoAdd } from "../../lib/util";
@@ -240,7 +241,7 @@ export function SeasonBoard({ season, squads, data, today, mySquads, canEdit, ca
           const wk = weeks.find(w => w.from <= c.start && isoAdd(w.from, 6) >= c.start);
           return (
             <div key={c.start} className={"sb-tt s" + (wk ? shade.fn(wk.metres) : 0)} style={pos(i, i, 1)} data-d={c.start}>
-              {sess.map(s => <div key={s.id} className="sb-sess">{fmtTime(s.start_time)}{s.stroke_focus ? " · " + s.stroke_focus : ""}</div>)}
+              {sess.map(s => <div key={s.id} className="sb-sess">{fmtTime(s.start_time)}{s.stroke_focus ? " · " + strokeCompact(s.stroke_focus) : ""}</div>)}
               {plans.map(p => <button key={p.id} type="button" className="link-btn small" onClick={() => navigate(`/sessions/${p.id}`, { state: { from: "/season" } })}>{p.title}{p.total_distance_m ? ` · ${p.total_distance_m.toLocaleString()} m` : ""}</button>)}
               {canPlan && sess.length > 0 && !plans.length && <button type="button" className="link-btn small" onClick={() => navigate(`/sessions/new?squad=${sq.id}&date=${c.start}&session=${sess[0].id}`, { state: { from: "/season" } })}>+ Write plan</button>}
               {!sess.length && !plans.length && <span className="dim small">—</span>}
