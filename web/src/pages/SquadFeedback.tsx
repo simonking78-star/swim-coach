@@ -12,6 +12,7 @@ import {
 import { fmtDate, fmtDdMm, logEvent, todayLocal, useCoachName } from "../lib/util";
 import { RemedialPicker, composeRemedial, cueFrom } from "../components/RemedialPicker";
 import { StatusPicker, StepTabs, StrokeChips, ThreadCard, TypeToggle } from "../components/feedbackParts";
+import { useLeaveGuard } from "../lib/leaveGuard";
 
 // Feedback on a squad as a whole. An entry can name a drill and the season
 // weeks (micro-cycles) to work it in; those links (squad_drill_weeks) feed the
@@ -35,10 +36,28 @@ export function SquadFeedback({ editable }: { editable: boolean }) {
 
   useEffect(() => { setSquad(null); setUpdating(null); setTab("pick"); }, [club]);
 
+  // A-214: leaving with a half-written squad entry asks first. The form is only mounted
+  // on its own step and is remounted for another squad or "Start new instead", so
+  // switching step, squad, mode, page or club would lose it without a word.
+  const dirty = useRef(false);
+  const leaveMessage = () => dirty.current ? `Discard the unsaved squad entry for ${squad?.name ?? "this squad"}?` : null;
+  // samePage: the Feedback menu link goes to /feedback from /feedback?mode=squads, which also loses the entry.
+  useLeaveGuard(leaveMessage, () => { dirty.current = false; }, true, true);
+  const okToLeaveStep = () => {
+    const m = leaveMessage();
+    if (!m) return true;
+    if (!confirm(m)) return false;
+    dirty.current = false;
+    return true;
+  };
+
   const pick = async (s: SquadLite, goTo?: Tab) => {
+    const target = goTo ?? (s.entries ? "history" : editable ? "form" : "history");
+    // Re-picking the same squad straight back into the form keeps it mounted: nothing is lost.
+    if ((squad?.id !== s.id || target !== "form") && !okToLeaveStep()) return;
     if (squad?.id !== s.id) setUpdating(null);
     setSquad(s); setFlash(null);
-    setTab(goTo ?? (s.entries ? "history" : editable ? "form" : "history"));
+    setTab(target);
     scrollTo(0, 0);
   };
   const startUpdate = (t: Thread<SquadFbEntry>) => { setUpdating(t); setFlash(null); setTab("form"); scrollTo(0, 0); };
@@ -66,7 +85,7 @@ export function SquadFeedback({ editable }: { editable: boolean }) {
     <>
       <StepTabs<Tab>
         value={tab}
-        onChange={t => { setTab(t); scrollTo(0, 0); }}
+        onChange={t => { if (t !== tab && tab === "form" && !okToLeaveStep()) return; setTab(t); scrollTo(0, 0); }}
         tabs={[
           { key: "pick", label: "Squad", num: 1 },
           { key: "history", label: "History", badge: rows.length, disabled: !squad },
@@ -103,7 +122,8 @@ export function SquadFeedback({ editable }: { editable: boolean }) {
 
       {tab === "form" && squad && editable && (
         <SquadForm key={squad.id + (updating?.id ?? "")} squad={squad} history={rows} weeks={weeks.data ?? []} weeksLoading={weeks.isLoading}
-          updating={updating} onCancelUpdate={() => setUpdating(null)} onSaved={onSaved} />
+          updating={updating} onCancelUpdate={() => { if (okToLeaveStep()) setUpdating(null); }} onSaved={onSaved}
+          onDirtyChange={d => { dirty.current = d; }} />
       )}
     </>
   );
@@ -150,9 +170,10 @@ function SquadHistory({ squad, rows, loading, error, flash, extra, onUpdate }: {
   );
 }
 
-function SquadForm({ squad, history, weeks, weeksLoading, updating, onCancelUpdate, onSaved }: {
+function SquadForm({ squad, history, weeks, weeksLoading, updating, onCancelUpdate, onSaved, onDirtyChange }: {
   squad: SquadLite; history: SquadFbEntry[]; weeks: SeasonWeek[]; weeksLoading: boolean;
   updating: Thread<SquadFbEntry> | null; onCancelUpdate: () => void; onSaved: (msg: string) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { session } = useAuth();
   const { club } = useClub();
@@ -177,10 +198,13 @@ function SquadForm({ squad, history, weeks, weeksLoading, updating, onCancelUpda
   const drills = drillIds.map(id => byId.get(id) ?? (id === latest?.drill_id ? latest?.drills_library ?? undefined : undefined)).filter((d): d is Drill => !!d);
   // Once the library loads, split a continued string's stored text back into its cue.
   const cueSeed = useRef(latestIds.length > 0);
+  const cueSeedValue = useRef(latestIds.length ? "" : latest?.remedial_action ?? "");
   useEffect(() => {
     if (!cueSeed.current || !library.data || !latest) return;
     cueSeed.current = false;
-    setCue(cueFrom(latest.remedial_action, drills));
+    const seeded = cueFrom(latest.remedial_action, drills);
+    cueSeedValue.current = seeded;
+    setCue(seeded);
   }, [library.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picked, setPicked] = useState<Set<string>>(() => new Set((latest?.squad_drill_weeks ?? []).filter(w => w.is_active).map(w => w.micro_id)));
   const [showPast, setShowPast] = useState(false);
@@ -188,6 +212,21 @@ function SquadForm({ squad, history, weeks, weeksLoading, updating, onCancelUpda
   const [planId, setPlanId] = useState("");
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Unsaved work = anything typed or chosen beyond what the form opened with (the
+  // defaulted date and plan don't count; nor does a continued string's pre-filled cue).
+  const start = useRef({
+    category: latest?.category ?? "", entryType: latest?.entry_type === "note" ? "note" : "status", criterion: latest?.criterion ?? "",
+    status: latest?.status ?? null, drillIds: latestIds.join(","), weeks: [...picked].sort().join(",")
+  });
+  const s0 = start.current;
+  const isDirty = observation.trim() !== "" || notes.trim() !== "" || cue.trim() !== cueSeedValue.current.trim()
+    || category !== s0.category || entryType !== s0.entryType || criterion.trim() !== s0.criterion.trim() || status !== s0.status
+    || drillIds.join(",") !== s0.drillIds || [...picked].sort().join(",") !== s0.weeks;
+  const dirtyCb = useRef(onDirtyChange);
+  dirtyCb.current = onDirtyChange;
+  useEffect(() => { dirtyCb.current?.(isDirty); }, [isDirty]);
+  useEffect(() => () => dirtyCb.current?.(false), []);
 
   const plans = useQuery({ queryKey: ["att_plans", club], enabled: !!club, queryFn: () => loadPlanOptions(club!) });
   const criteria = useMemo(() => [...new Set(history.filter(e => e.category === category && e.criterion).map(e => e.criterion as string))], [history, category]);

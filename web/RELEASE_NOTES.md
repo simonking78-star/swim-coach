@@ -7,13 +7,16 @@ The version shown in the app footer comes from `package.json`. Bump it when a re
 - Nothing asks when there are no unsaved marks. Leaving while a save is still going through asks "Marks are still saving. Leave anyway?" instead. The existing questions when changing session or award still appear once.
 - Save and Cancel on a marking screen opened directly (a bookmark or new tab) now return to the award or squad screen instead of staying put on "Saving…".
 - Not covered: the browser Back button or phone back gesture, as elsewhere. The club picker only shows on these screens on a computer.
+## Unreleased — Squad feedback asks before losing an unsaved entry (A-214)
+- **With a half-written squad Feedback entry, moving away now asks "Discard the unsaved squad entry for <squad>?"** first: the Squad or History step, another squad or a "Recently logged" row, "Start new instead", the Swimmers button, a menu link, signing out or choosing another club. Cancel keeps everything as you typed it; OK carries on as before. Reloading or closing the tab shows the browser's own "Leave site?" warning.
+- Nothing asks when nothing has changed, including when you open "Update" on a string and leave the pre-filled stroke, drills and weeks as they were. Saving never asks.
 ## Unreleased — One stroke list for every screen (A-212)
 - **Stroke names now come from one list, so every screen spells them the same way.** Dropdowns show the long form (Freestyle, Backstroke, Breaststroke, Butterfly, Individual Medley, and Dolphin where offered); small spaces show Fr, Bk, Brs, Fly, IM and DLK.
 - **What you'll notice:** session plan stroke tick boxes, plan tags and the plan PDF show "Fr" and "Bk" instead of "FR" and "BK"; test rounds read "8 × 100 Fr @ 2:00" instead of "8 × 100 Freestyle @ 2:00"; the micro-cycle "by day" summary and the "Stroke focus" lines (session plans, Session writer, Season plan, season board, timetables) show "Fr", "Bk" and "Brs" instead of "Free", "Back" and "Brs" as stored; quick-measure titles name the stroke in full for any stroke code.
 - Nothing saved changes: plans, stopwatch times, tests, micro-cycles and feedback store exactly what they did before, and existing entries show as before. The stopwatch still offers Kick, Drill and Pull.
 
 ## Unreleased — Changing club asks before losing an unsaved Feedback entry (A-211)
-- **With a half-written swimmer Feedback entry or an unsaved AI parent update, choosing another club in the top bar now asks "Discard the unsaved entry for <name>?"** first. Cancel keeps the club, the swimmer and what you've written; OK changes club as before. (On a phone the club picker is on the Swimmer step, and moving there already asks.) Squad feedback isn't covered yet.
+- **With a half-written swimmer Feedback entry or an unsaved AI parent update, choosing another club in the top bar now asks "Discard the unsaved entry for <name>?"** first. Cancel keeps the club, the swimmer and what you've written; OK changes club as before. (On a phone the club picker is on the Swimmer step, and moving there already asks.)
 - Nothing asks when there is nothing unsaved. App dev drafts aren't tied to a club, so changing club there doesn't ask and doesn't lose them. Only people with more than one club see a club picker.
 
 ## Unreleased — Linking a parent or swimmer account finds active swimmers only (A-210)
