@@ -1,3 +1,4 @@
+import { strokeCompact } from "../../lib/strokes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -144,7 +145,7 @@ function SeasonPhone() {
                           return (
                             <li key={r.id}>
                               <div className="micro-when">{fmtWhen(r.session_date, r.start_time, r.end_time)}</div>
-                              {r.stroke_focus && <div className="small">Stroke focus: {r.stroke_focus}</div>}
+                              {r.stroke_focus && <div className="small">Stroke focus: {strokeCompact(r.stroke_focus)}</div>}
                               {r.outline && <div className="dim small pre">{r.outline}</div>}
                               {canPlan && (pl
                                 ? <Link className="link-btn" to={`/sessions/${pl.id}`} state={{ from: "/season" }}>View session plan</Link>

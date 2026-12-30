@@ -4,7 +4,7 @@ The version shown in the app footer comes from `package.json`. Bump it when a re
 
 ## Unreleased — One stroke list for every screen (A-212)
 - **Stroke names now come from one list, so every screen spells them the same way.** Dropdowns show the long form (Freestyle, Backstroke, Breaststroke, Butterfly, Individual Medley, and Dolphin where offered); small spaces show Fr, Bk, Brs, Fly, IM and DLK.
-- **What you'll notice:** session plan stroke tick boxes, plan tags and the plan PDF show "Fr" and "Bk" instead of "FR" and "BK"; test rounds read "8 × 100 Fr @ 2:00" instead of "8 × 100 Freestyle @ 2:00"; the micro-cycle "by day" summary reads "Mon Fr · Tue Bk" instead of "Mon Free · Tue Back".
+- **What you'll notice:** session plan stroke tick boxes, plan tags and the plan PDF show "Fr" and "Bk" instead of "FR" and "BK"; test rounds read "8 × 100 Fr @ 2:00" instead of "8 × 100 Freestyle @ 2:00"; the micro-cycle "by day" summary and the "Stroke focus" lines (session plans, Session writer, Season plan, season board, timetables) show "Fr", "Bk" and "Brs" instead of "Free", "Back" and "Brs" as stored; quick-measure titles name the stroke in full for any stroke code.
 - Nothing saved changes: plans, stopwatch times, tests, micro-cycles and feedback store exactly what they did before, and existing entries show as before. The stopwatch still offers Kick, Drill and Pull.
 
 ## Unreleased — Changing club asks before losing an unsaved Feedback entry (A-211)

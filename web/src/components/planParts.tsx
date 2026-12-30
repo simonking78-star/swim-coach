@@ -26,7 +26,7 @@ export function MicroLine({ ctx, label = "Stroke focus" }: { ctx: MicroCtx; labe
     <>
       <div className="micro-line">
         Week {ctx.micro.week_no} · w/c {ctx.micro.week_commencing ? fmtDdMm(ctx.micro.week_commencing) : "—"}
-        {ctx.session?.stroke_focus ? ` · ${label}: ${ctx.session.stroke_focus}` : ""}
+        {ctx.session?.stroke_focus ? ` · ${label}: ${strokeCompact(ctx.session.stroke_focus)}` : ""}
       </div>
       <MicroTags micro={ctx.micro} />
     </>

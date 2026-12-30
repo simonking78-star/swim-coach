@@ -201,7 +201,7 @@ export function PlanEditor() {
                 {ctx.session
                   ? <div className="micro-sess">
                       <p className="micro-when">{fmtWhen(ctx.session.session_date, ctx.session.start_time, ctx.session.end_time)}</p>
-                      {ctx.session.stroke_focus && <p>Stroke focus: {ctx.session.stroke_focus}</p>}
+                      {ctx.session.stroke_focus && <p>Stroke focus: {strokeCompact(ctx.session.stroke_focus)}</p>}
                       {ctx.session.outline && <p className="dim pre">{ctx.session.outline}</p>}
                     </div>
                   : <p className="dim">No session outlined for this date in the micro-cycle.</p>}
