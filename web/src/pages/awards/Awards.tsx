@@ -410,8 +410,9 @@ export function CriterionMark() {
   const changes = Object.keys(draft).length;
   const value = (id: string) => (id in draft ? draft[id] : index?.score(id, outcome!) ?? null);
   // A-215: unsaved marks ask before a link, sign-out, reload or club change loses them.
-  // Not while a save is in flight (the marks are being kept, not discarded).
-  useLeaveGuard(() => (changes && !saving ? `Discard ${changes} unsaved mark${changes === 1 ? "" : "s"}?` : null), () => setDraft({}), false, true);
+  // While a save is in flight the marks aren't being discarded, so it says so instead.
+  useLeaveGuard(() => (saving ? "Marks are still saving. Leave anyway?" : changes ? `Discard ${changes} unsaved mark${changes === 1 ? "" : "s"}?` : null),
+    () => { if (!saving) setDraft({}); }, false, true);
   const back = useBackAfterSave(`/awards/squad/${sq}/award/${award}`);
 
   const save = async () => {
@@ -497,8 +498,9 @@ export function SwimmerMark() {
   const value = (oid: string) => (oid in draft ? draft[oid] : index?.score(sw!, oid) ?? null);
   const changes = Object.keys(draft).length;
   // A-215: unsaved marks ask before a link, sign-out, reload or club change loses them.
-  // Not while a save is in flight (the marks are being kept, not discarded).
-  useLeaveGuard(() => (changes && !saving ? `Discard ${changes} unsaved mark${changes === 1 ? "" : "s"}?` : null), () => setDraft({}), false, true);
+  // While a save is in flight the marks aren't being discarded, so it says so instead.
+  useLeaveGuard(() => (saving ? "Marks are still saving. Leave anyway?" : changes ? `Discard ${changes} unsaved mark${changes === 1 ? "" : "s"}?` : null),
+    () => { if (!saving) setDraft({}); }, false, true);
   const back = useBackAfterSave(`/awards/squad/${sq}?by=swimmer`);
 
   const pickAward = (n: number) => {
