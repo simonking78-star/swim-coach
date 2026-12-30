@@ -1,4 +1,4 @@
-import { CATEGORY_LABEL, type FbEntry } from "./feedback";
+import { catLabel, type FbEntry } from "./feedback";
 import { pdfGroups, pdfSafe } from "./feedbackPdf";
 import { PB_EVENTS, bestTimes, type ResultRow } from "./results";
 import { fmtDate, isoAdd, todayLocal } from "./util";
@@ -358,7 +358,7 @@ export async function buildSwimmerPdf(sw: Who, club: string, att: AttRow[], resu
   } else {
     for (const g of pdfGroups(feedback)) {
       need(70);
-      font(12, true, NAVY); doc.text(pdfSafe(CATEGORY_LABEL[g.category] || g.category), mL, y + 12); y += 22;
+      font(12, true, NAVY); doc.text(pdfSafe(catLabel(g.category) || g.category), mL, y + 12); y += 22;
       for (const r of g.rows) {
         need(40);
         const date = r.session_date ? fmtDate(r.session_date) : "No date";

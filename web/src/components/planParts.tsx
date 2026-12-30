@@ -1,3 +1,4 @@
+import { strokeCompact } from "../lib/strokes";
 import { useId, useState } from "react";
 import { applyMatch, lastToken, matchDrills, type FullDrill } from "../lib/drills";
 import { blockDistance, microTags, normSkill, parseSetLine, type Block, type Micro, type MicroCtx } from "../lib/plans";
@@ -8,7 +9,7 @@ export function FocusTags({ skills, zone }: { skills?: string[] | null; zone?: s
   return (
     <>
       {zone && <span className="plan-tag zone">{zone}</span>}
-      {(skills || []).map(k => <span key={k} className="plan-tag skill">{normSkill(k)}</span>)}
+      {(skills || []).map(k => <span key={k} className="plan-tag skill">{strokeCompact(normSkill(k))}</span>)}
     </>
   );
 }
@@ -25,7 +26,7 @@ export function MicroLine({ ctx, label = "Stroke focus" }: { ctx: MicroCtx; labe
     <>
       <div className="micro-line">
         Week {ctx.micro.week_no} · w/c {ctx.micro.week_commencing ? fmtDdMm(ctx.micro.week_commencing) : "—"}
-        {ctx.session?.stroke_focus ? ` · ${label}: ${ctx.session.stroke_focus}` : ""}
+        {ctx.session?.stroke_focus ? ` · ${label}: ${strokeCompact(ctx.session.stroke_focus)}` : ""}
       </div>
       <MicroTags micro={ctx.micro} />
     </>

@@ -1,3 +1,4 @@
+import { ALL_STROKES_LONG } from "../../lib/strokes";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -184,7 +185,7 @@ const blankLevel = (p: Protocol, n: number): Level => {
   if (p.kind === "timed") return { ...base, stroke: "Freestyle", distance_m: 25, start: "push", setup: "" };
   return { ...base, criteria: [{ key: "c1", label: "" }] };
 };
-const STROKES = ["Freestyle", "Backstroke", "Breaststroke", "Butterfly", "Individual Medley", "Dolphin"];
+const STROKES = ALL_STROKES_LONG;
 
 function VersionEditor({ p, v: initial, onSaved, onPublish }: { p: Protocol; v: Version; onSaved: () => void; onPublish: () => void }) {
   const [v, setV] = useState<Version>(initial);

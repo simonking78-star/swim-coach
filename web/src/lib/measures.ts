@@ -1,3 +1,4 @@
+import { strokeCompact, strokeKey, strokeLong } from "./strokes";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sb } from "./supabase";
 import { looksOffline, queueWrite } from "./offline";
@@ -156,7 +157,7 @@ export function repsModel(l: Level): TestModel {
 
 export function levelSummary(p: Protocol, l: Level, v?: Pick<Version, "measure">): string {
   if (p.kind === "timed" && v && isDistanceTest(v)) return [l.stroke, `${durationLabel(v.measure.duration_s)} continuous`, "total metres"].filter(Boolean).join(" · ");
-  if (p.kind === "reps") return (l.rounds ?? []).map(r => `${r.reps} × ${r.distance} ${r.stroke === "Individual Medley" ? "IM" : r.stroke}${r.interval ? ` @ ${Math.floor(r.interval / 60)}:${String(r.interval % 60).padStart(2, "0")}` : ""}`).join(", then ");
+  if (p.kind === "reps") return (l.rounds ?? []).map(r => `${r.reps} × ${r.distance} ${strokeCompact(r.stroke)}${r.interval ? ` @ ${Math.floor(r.interval / 60)}:${String(r.interval % 60).padStart(2, "0")}` : ""}`).join(", then ");
   if (p.kind === "timed") return [l.stroke, l.distance_m ? `${l.distance_m} m` : null, l.start ? `${l.start} start` : null].filter(Boolean).join(" · ");
   return `${l.criteria?.length ?? 0} criteria, scored 1–3`;
 }
@@ -431,7 +432,7 @@ export async function loadQuickMeasures(club: string): Promise<QuickRow[]> {
     .eq("club_id", clubIdOf(club)).not("measure_code", "is", null).not("measure_value", "is", null).order("session_date").order("id"));
 }
 export const QUICK_LABEL = (code: string) =>
-  code.startsWith("EFF-") ? `Stroke count, ${({ FR: "Freestyle", BK: "Backstroke", BR: "Breaststroke", FL: "Butterfly" } as Record<string, string>)[code.slice(4)] ?? code}`
+  code.startsWith("EFF-") ? `Stroke count, ${strokeKey(code.slice(4)) ? strokeLong(code.slice(4)) : code}`
   : code.startsWith("TRN-LG-") ? `Turn legality, ${({ TB: "tumble turn", TO: "touch turn", TX: "transition" } as Record<string, string>)[code.slice(7)] ?? code}`
   : code === "UWK-DV" ? "Underwater kicks after the dive" : code;
 

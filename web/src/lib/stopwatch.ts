@@ -1,3 +1,4 @@
+import { RACE_STROKES_LONG } from "./strokes";
 import { sb } from "./supabase";
 
 // Stopwatch — same behaviour as the current app's viewStopwatch.
@@ -77,11 +78,10 @@ export function fmtSwim(ms: number): string {
 export const truncMs = (ms: number) => Math.floor(ms / 10) * 10;
 
 // Stored values kept exactly as the current app saves them.
+// The five strokes come from the one lookup (stored as their long form), plus Kick, Drill and Pull.
 export const STROKES: { value: string; label: string }[] = [
-  { value: "Freestyle", label: "Freestyle" }, { value: "Backstroke", label: "Backstroke" },
-  { value: "Breaststroke", label: "Breaststroke" }, { value: "Butterfly", label: "Butterfly" },
-  { value: "Individual Medley", label: "Individual Medley" }, { value: "Kick", label: "Kick" },
-  { value: "Drill", label: "Drill" }, { value: "Pull", label: "Pull" }
+  ...RACE_STROKES_LONG.map(s => ({ value: s, label: s })),
+  { value: "Kick", label: "Kick" }, { value: "Drill", label: "Drill" }, { value: "Pull", label: "Pull" }
 ];
 export const DISTANCES = [15, 25, 50, 75, 100, 150, 200, 400, 800, 1500];
 
