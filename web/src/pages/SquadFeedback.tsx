@@ -41,7 +41,8 @@ export function SquadFeedback({ editable }: { editable: boolean }) {
   // switching step, squad, mode, page or club would lose it without a word.
   const dirty = useRef(false);
   const leaveMessage = () => dirty.current ? `Discard the unsaved squad entry for ${squad?.name ?? "this squad"}?` : null;
-  useLeaveGuard(leaveMessage, () => { dirty.current = false; }, false, true);
+  // samePage: the Feedback menu link goes to /feedback from /feedback?mode=squads, which also loses the entry.
+  useLeaveGuard(leaveMessage, () => { dirty.current = false; }, true, true);
   const okToLeaveStep = () => {
     const m = leaveMessage();
     if (!m) return true;
