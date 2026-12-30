@@ -13,6 +13,7 @@ import {
   type AwardLevel, type AwardSession, type MarkChange
 } from "../../lib/awards";
 import { fmtDay, todayLocal } from "../../lib/util";
+import { useLeaveGuard } from "../../lib/leaveGuard";
 import { AwardBar, AwardBlock, AwardToken, AwardTokens, CritDot, ScalePicker, StatusKey, useAwardRef } from "../../components/awardParts";
 
 // Club Awards — coach assessment. Spec: claude/specs/club-awards.md
@@ -396,6 +397,8 @@ export function CriterionMark() {
   const list = swimmers.filter(s => showAll || outstanding?.has(s.id));
   const changes = Object.keys(draft).length;
   const value = (id: string) => (id in draft ? draft[id] : index?.score(id, outcome!) ?? null);
+  // A-215: unsaved marks ask before a link, sign-out, reload or club change loses them.
+  useLeaveGuard(() => (changes ? `Discard ${changes} unsaved mark${changes === 1 ? "" : "s"}?` : null), () => setDraft({}), false, true);
 
   const save = async () => {
     if (!o) return;
@@ -480,6 +483,8 @@ export function SwimmerMark() {
   const outcomes = index?.ref.byAward.get(award) ?? [];
   const value = (oid: string) => (oid in draft ? draft[oid] : index?.score(sw!, oid) ?? null);
   const changes = Object.keys(draft).length;
+  // A-215: unsaved marks ask before a link, sign-out, reload or club change loses them.
+  useLeaveGuard(() => (changes ? `Discard ${changes} unsaved mark${changes === 1 ? "" : "s"}?` : null), () => setDraft({}), false, true);
 
   const pickAward = (n: number) => {
     if (changes && !confirm("Switch award? Unsaved marks on this award will be lost.")) return;

@@ -2,6 +2,10 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Club Awards asks before losing unsaved marks (A-215)
+- **On the two Club Awards marking screens (one criterion across the squad, and one swimmer's criteria), unsaved marks are now protected.** With marks not yet saved, the back link at the top, a menu link, signing out or choosing another club asks "Discard N unsaved marks?" first. Cancel keeps the marks; OK leaves as before. Reloading or closing the tab shows the browser's own "Leave site?" warning.
+- Nothing asks when there are no unsaved marks. Save and Cancel work as before, and the existing questions when changing session or award still appear once.
+
 ## Unreleased — Changing club asks before losing an unsaved Feedback entry (A-211)
 - **With a half-written swimmer Feedback entry or an unsaved AI parent update, choosing another club in the top bar now asks "Discard the unsaved entry for <name>?"** first. Cancel keeps the club, the swimmer and what you've written; OK changes club as before. (On a phone the club picker is on the Swimmer step, and moving there already asks.) Squad feedback isn't covered yet.
 - Nothing asks when there is nothing unsaved. App dev drafts aren't tied to a club, so changing club there doesn't ask and doesn't lose them. Only people with more than one club see a club picker.
