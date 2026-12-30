@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../auth/AuthProvider";
@@ -13,6 +13,7 @@ import {
   type AwardLevel, type AwardSession, type MarkChange
 } from "../../lib/awards";
 import { fmtDay, todayLocal } from "../../lib/util";
+import { useLeaveGuard } from "../../lib/leaveGuard";
 import { AwardBar, AwardBlock, AwardToken, AwardTokens, CritDot, ScalePicker, StatusKey, useAwardRef } from "../../components/awardParts";
 
 // Club Awards — coach assessment. Spec: claude/specs/club-awards.md
@@ -372,11 +373,23 @@ export function AwardSquadDetail() {
   );
 }
 
+/** After a save: go back where the coach came from, or to the parent screen when the page
+ *  was opened directly (no in-app history). Does nothing if they've already left. */
+function useBackAfterSave(parent: string) {
+  const navigate = useNavigate();
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  return () => {
+    if (!mounted.current) return;
+    if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) navigate(-1);
+    else navigate(parent, { replace: true });
+  };
+}
+
 // ---------- 4. Path 1: mark one criterion across the squad ----------
 export function CriterionMark() {
   const { sq, aw, outcome } = useParams();
   const award = Number(aw);
-  const navigate = useNavigate();
   const { clubId, squad, swimmers, index, session, picker, error, loading } = useSquadAwards(sq);
   const { edit, lv } = useAwardsAccess();
   const invalidate = useInvalidate();
@@ -396,12 +409,17 @@ export function CriterionMark() {
   const list = swimmers.filter(s => showAll || outstanding?.has(s.id));
   const changes = Object.keys(draft).length;
   const value = (id: string) => (id in draft ? draft[id] : index?.score(id, outcome!) ?? null);
+  // A-215: unsaved marks ask before a link, sign-out, reload or club change loses them.
+  // While a save is in flight the marks aren't being discarded, so it says so instead.
+  useLeaveGuard(() => (saving ? "Marks are still saving. Leave anyway?" : changes ? `Discard ${changes} unsaved mark${changes === 1 ? "" : "s"}?` : null),
+    () => { if (!saving) setDraft({}); }, false, true);
+  const back = useBackAfterSave(`/awards/squad/${sq}/award/${award}`);
 
   const save = async () => {
     if (!o) return;
     setSaving(true); setErr(null);
     const rows: MarkChange[] = Object.entries(draft).map(([swimmer_id, score]) => ({ swimmer_id, outcome_id: o.outcome_id, score }));
-    try { await saveMarks(clubId!, rows, todayLocal().date, toMarkSession(session)); invalidate(); navigate(-1); }
+    try { await saveMarks(clubId!, rows, todayLocal().date, toMarkSession(session)); invalidate(); setDraft({}); setSaving(false); back(); }
     catch (e) { setErr("Couldn't save: " + (e as Error).message); setSaving(false); }
   };
 
@@ -447,7 +465,7 @@ export function CriterionMark() {
           {edit && (
             <div className="aw-savebar">
               {err && <p className="msg error" role="alert">{err}</p>}
-              <button type="button" className="btn" onClick={() => navigate(-1)} disabled={saving}>Cancel</button>
+              <button type="button" className="btn" onClick={back} disabled={saving}>Cancel</button>
               <button type="button" className="btn primary" onClick={save} disabled={saving || !changes}>{saving ? "Saving…" : `Save${changes ? ` (${changes})` : ""}`}</button>
             </div>
           )}
@@ -462,7 +480,6 @@ export function CriterionMark() {
 export function SwimmerMark() {
   const { sq, sw } = useParams();
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const { clubId, squad, allSwimmers, index, session, picker, error, loading } = useSquadAwards(sq);
   const { edit, lv } = useAwardsAccess();
   const invalidate = useInvalidate();
@@ -480,6 +497,11 @@ export function SwimmerMark() {
   const outcomes = index?.ref.byAward.get(award) ?? [];
   const value = (oid: string) => (oid in draft ? draft[oid] : index?.score(sw!, oid) ?? null);
   const changes = Object.keys(draft).length;
+  // A-215: unsaved marks ask before a link, sign-out, reload or club change loses them.
+  // While a save is in flight the marks aren't being discarded, so it says so instead.
+  useLeaveGuard(() => (saving ? "Marks are still saving. Leave anyway?" : changes ? `Discard ${changes} unsaved mark${changes === 1 ? "" : "s"}?` : null),
+    () => { if (!saving) setDraft({}); }, false, true);
+  const back = useBackAfterSave(`/awards/squad/${sq}?by=swimmer`);
 
   const pickAward = (n: number) => {
     if (changes && !confirm("Switch award? Unsaved marks on this award will be lost.")) return;
@@ -493,7 +515,7 @@ export function SwimmerMark() {
   const save = async () => {
     setSaving(true); setErr(null);
     const rows: MarkChange[] = Object.entries(draft).map(([outcome_id, score]) => ({ swimmer_id: sw!, outcome_id, score }));
-    try { await saveMarks(clubId!, rows, todayLocal().date, atSession ? toMarkSession(session) : null); invalidate(); navigate(-1); }
+    try { await saveMarks(clubId!, rows, todayLocal().date, atSession ? toMarkSession(session) : null); invalidate(); setDraft({}); setSaving(false); back(); }
     catch (e) { setErr("Couldn't save: " + (e as Error).message); setSaving(false); }
   };
   // Live percentage including unsaved marks.
@@ -555,7 +577,7 @@ export function SwimmerMark() {
           {edit && (
             <div className="aw-savebar">
               {err && <p className="msg error" role="alert">{err}</p>}
-              <button type="button" className="btn" onClick={() => navigate(-1)} disabled={saving}>Cancel</button>
+              <button type="button" className="btn" onClick={back} disabled={saving}>Cancel</button>
               <button type="button" className="btn primary" onClick={save} disabled={saving || !changes}>{saving ? "Saving…" : `Save${changes ? ` (${changes})` : ""}`}</button>
             </div>
           )}
