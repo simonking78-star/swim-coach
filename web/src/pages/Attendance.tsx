@@ -350,7 +350,7 @@ function Register({ session, swimmers, setSwimmers, setSession, onFinish }: Regi
         <p className="session-line">{sessionLine(session)}</p>
         <div className="reg-main">
           {notices}
-          <TickMode swimmers={swimmers} onMark={mark} onDetail={detail} max={session.sessionMinutes} columns />
+          <TickMode swimmers={swimmers} onMark={mark} onDetail={detail} max={session.sessionMinutes} columns busy={finishing} />
           {addBlock}
         </div>
         <aside className="reg-summary" aria-label="Register summary">
@@ -388,7 +388,7 @@ function Register({ session, swimmers, setSwimmers, setSession, onFinish }: Regi
 
       {session.mode === "swipe"
         ? <SwipeMode swimmers={swimmers} index={index} setIndex={setIndex} onMark={mark} onDetail={detail} max={session.sessionMinutes} />
-        : <TickMode swimmers={swimmers} onMark={mark} onDetail={detail} max={session.sessionMinutes} />}
+        : <TickMode swimmers={swimmers} onMark={mark} onDetail={detail} max={session.sessionMinutes} busy={finishing} />}
 
       {addBlock}
 
@@ -482,10 +482,12 @@ function SwipeMode({ swimmers, index, setIndex, onMark, onDetail, max }: {
 // ---------------------------------------------------------------------------
 // Tick list mode
 // ---------------------------------------------------------------------------
-function TickMode({ swimmers, onMark, onDetail, max, columns = false }: {
+function TickMode({ swimmers, onMark, onDetail, max, columns = false, busy = false }: {
   swimmers: AttSwimmer[]; onMark: (id: string, status: AttStatus, minutes?: number | null) => void; onDetail: DetailFn; max: number;
   /** Two lists side by side, split at half way (down then across). */
   columns?: boolean;
+  /** Finish session is saving: the keys wait. */
+  busy?: boolean;
 }) {
   const [moreFor, setMoreFor] = useState<string | null>(null);
   const [minsFor, setMinsFor] = useState<string | null>(null);
@@ -496,12 +498,19 @@ function TickMode({ swimmers, onMark, onDetail, max, columns = false }: {
   const firstUnmarked = () => (swimmers.find(s => s.status === null) ?? swimmers[0])?.id ?? null;
   const [cur, setCur] = useState<string | null>(() => (keys ? firstUnmarked() : null));
   useEffect(() => { if (keys && (!cur || !swimmers.some(s => s.id === cur))) setCur(firstUnmarked()); });
-  // Moving by key brings the row into view; a click doesn't need to.
+  // Moving by key brings the row into view and puts focus on its first button, so the
+  // focus ring and the outline agree and a screen reader announces the swimmer.
+  const focusRow = (id: string) => {
+    const row = document.querySelector<HTMLElement>(`[data-reg-id="${CSS.escape(id)}"]`);
+    if (!row) return;
+    row.querySelector<HTMLElement>(".reg-mark")?.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "nearest" });
+  };
   const scrollFor = useRef<string | null>(null);
   useEffect(() => {
     if (!cur || scrollFor.current !== cur) return;
     scrollFor.current = null;
-    document.querySelector(`[data-reg-id="${CSS.escape(cur)}"]`)?.scrollIntoView({ block: "nearest" });
+    focusRow(cur);
   }, [cur]);
   // Part session opened with P: picking minutes (or Esc) closes the row's panel and moves on.
   const partByKey = useRef<string | null>(null);
@@ -509,26 +518,33 @@ function TickMode({ swimmers, onMark, onDetail, max, columns = false }: {
   const nextId = (id: string) => { const i = ids.indexOf(id); return i >= 0 && i < ids.length - 1 ? ids[i + 1] : id; };
   const move = (id: string) => { scrollFor.current = id; setCur(id); };
   useRegisterKeys({
-    ids, currentId: cur, enabled: keys,
+    ids, currentId: cur, enabled: keys, paused: busy,
     statusOf: id => swimmers.find(s => s.id === id)?.status ?? null,
     onMove: move,
     onMark: (id, status) => onMark(id, status),
     onPart: id => { partByKey.current = id; setCur(id); setMoreFor(id); setMinsFor(id); },
   });
-  const closeMins = () => {
-    if (partByKey.current) { partByKey.current = null; setMoreFor(null); }
+  // A click elsewhere closes just the minutes picker (the panel stays, as with the mouse).
+  // Esc after P closes the whole panel and returns focus to the row.
+  const closeMins = (reason: "escape" | "outside") => {
+    const byKey = partByKey.current;
+    partByKey.current = null;
     setMinsFor(null);
+    if (byKey && reason === "escape") { setMoreFor(null); focusRow(byKey); }
   };
   const pickMins = (id: string, m: number) => {
     const byKey = partByKey.current === id;
-    closeMins();
+    partByKey.current = null;
+    setMinsFor(null);
+    if (byKey) setMoreFor(null);
     onMark(id, "partial", m);
     if (byKey) move(nextId(id));
   };
+  const showCur = keys && readShortcutsOn();
 
   const row = (s: AttSwimmer) => {
     const open = moreFor === s.id;
-    const isCur = keys && cur === s.id;
+    const isCur = showCur && cur === s.id;
     return (
       <li key={s.id} className={"reg-row" + (isCur ? " cur" : "")} aria-current={isCur ? "true" : undefined}
         data-reg-id={keys ? s.id : undefined}
@@ -657,19 +673,23 @@ const statusWord = (s: AttSwimmer) =>
 // ---------------------------------------------------------------------------
 // 15 / 30 / 45 / other minutes — a plain tap, never a long-press
 // ---------------------------------------------------------------------------
-function MinutesPicker({ onPick, onClose, max, autoFocus = false }: { onPick: (m: number) => void; onClose: () => void; max: number; autoFocus?: boolean }) {
+function MinutesPicker({ onPick, onClose, max, autoFocus = false }: { onPick: (m: number) => void; onClose: (reason: "escape" | "outside") => void; max: number; autoFocus?: boolean }) {
   const [other, setOther] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const otherBox = useRef<HTMLInputElement>(null);
   // Opened with the P key: start in "Other minutes", so typing a number and Enter sets it.
   useEffect(() => { if (autoFocus) otherBox.current?.focus(); }, [autoFocus]);
+  // Closes on Esc, or on a click outside it. A click, not a pointer-down: closing on
+  // pointer-down shifted the layout under the pointer, so the click landed elsewhere.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    const onDown = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current("escape"); };
+    const onClick = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) closeRef.current("outside"); };
     addEventListener("keydown", onKey);
-    const t = setTimeout(() => addEventListener("pointerdown", onDown, true), 0);
-    return () => { removeEventListener("keydown", onKey); removeEventListener("pointerdown", onDown, true); clearTimeout(t); };
-  }, [onClose]);
+    const t = setTimeout(() => addEventListener("click", onClick, true), 0);
+    return () => { removeEventListener("keydown", onKey); removeEventListener("click", onClick, true); clearTimeout(t); };
+  }, []);
   const otherN = parseInt(other, 10);
   return (
     <div className="mins-picker" ref={box} role="group" aria-label="Minutes attended">
@@ -677,6 +697,7 @@ function MinutesPicker({ onPick, onClose, max, autoFocus = false }: { onPick: (m
       <form className="mins-other" onSubmit={e => { e.preventDefault(); if (Number.isFinite(otherN) && otherN >= 0) onPick(Math.min(max, otherN)); }}>
         <input ref={otherBox} type="number" inputMode="numeric" min={0} max={max} placeholder={`Other (≤${max})`} aria-label="Other minutes" value={other} onChange={e => setOther(e.target.value)} />
         <button type="submit" className="btn small" disabled={!Number.isFinite(otherN) || otherN < 0 || otherN > max}>Set</button>
+        {Number.isFinite(otherN) && otherN > max && <span className="mins-warn" role="alert">Up to {max} minutes</span>}
       </form>
     </div>
   );

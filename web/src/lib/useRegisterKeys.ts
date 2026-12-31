@@ -60,6 +60,8 @@ export function useRegisterKeys(opts: {
   onMark: (id: string, status: RegMarkStatus) => void;
   onPart: (id: string) => void;
   enabled: boolean;
+  /** Something is saving (Finish session): ignore the keys for now. */
+  paused?: boolean;
 }) {
   const ref = useRef(opts);
   ref.current = opts;
@@ -72,13 +74,16 @@ export function useRegisterKeys(opts: {
       // Holding an arrow walks the list; holding a letter mustn't mark a run of swimmers.
       if (e.repeat && action.kind !== "move") return;
       const o = ref.current;
-      if (!o.ids.length) return;
-      e.preventDefault();
+      if (o.paused || !o.ids.length) return;
       if (action.kind === "move") {
         const next = stepId(o.ids, o.currentId, action.delta);
-        if (next && next !== o.currentId) o.onMove(next);
+        // Already at the first or last row: let the arrow scroll the page as usual.
+        if (!next || next === o.currentId) return;
+        e.preventDefault();
+        o.onMove(next);
         return;
       }
+      e.preventDefault();
       const id = o.currentId && o.ids.includes(o.currentId) ? o.currentId : o.ids[0];
       if (action.kind === "part") { o.onPart(id); return; }
       if (o.statusOf(id) !== action.status) o.onMark(id, action.status);

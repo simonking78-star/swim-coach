@@ -13,7 +13,7 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
         <div><dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>J</kbd> <kbd>K</kbd></dt><dd>Move through the register</dd></div>
         <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
       </dl>
-      <p className="dim small">They work where the page has a search box or a New button, and never while you're typing in a field. Turn them off in Settings → This device.</p>
+      <p className="dim small">Each works only where the page has the thing it acts on, such as a search box, a New button or the attendance register, and never while you're typing in a field. The register keys work with a mouse. Turn them off in Settings → This device.</p>
     </Modal>
   );
 }
