@@ -184,14 +184,14 @@ h2 { font-size: 1.05rem; margin: 0; }
   .panel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel-grid > .span-2 { grid-column: span 2; }
   .panel-grid > .span-3 { grid-column: 1 / -1; }
+  /* Grid gap spaces panels; beats `.card + section.card` so panels in a row line up */
+  .panel-grid > .card.panel { margin-top: 0; }
 }
 @media (min-width: 1440px) {
   .panel-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .panel-grid > .span-3 { grid-column: span 3; }
 }
 .panel { padding: 16px 18px; }
-/* Grid gap spaces panels; beats `.card + section.card` so panels in a row line up */
-.panel-grid > .card.panel { margin-top: 0; }
 .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
 .panel-head .dim { font-size: .82rem; }
 
@@ -1955,7 +1955,7 @@ table.data thead th.own { color: #9B1C17; }
 /* Touch screens: 44px controls and roomier small targets (height only; padding stays tight) */
 @media (pointer: coarse) {
   :root { --ctl-h: 44px; }
-  .btn.small, .filter-chip, .sw-chip, .chip-btn { min-height: 38px; }
+  .btn.small, .filter-chip, .sw-chip, .chip-btn, .size-seg button { min-height: 38px; }
   .access-bar .link-btn { min-height: 32px; display: inline-flex; align-items: center; }
 }
 

@@ -2,6 +2,9 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Home panels in 3 columns, with sizes (A-129)
+- A-129: Home shows 3 columns at 1440px and wider and 2 from 1100px. On screens 1100px and wider, panels can be set to S, M or L in Settings > Customise home; Reset clears the sizes.
+
 ## Unreleased — Club Awards asks before losing unsaved marks (A-215)
 - **On the two Club Awards marking screens (one criterion across the squad, and one swimmer's criteria), unsaved marks are now protected.** With marks not yet saved, the back link at the top, a menu link, signing out or choosing another club asks "Discard N unsaved marks?" first. Cancel keeps the marks; OK leaves as before. Reloading or closing the tab shows the browser's own "Leave site?" warning.
 - Nothing asks when there are no unsaved marks. Leaving while a save is still going through asks "Marks are still saving. Leave anyway?" instead. The existing questions when changing session or award still appear once.
