@@ -417,8 +417,11 @@ function SwipeMode({ swimmers, index, setIndex, onMark, onDetail, max }: {
   const last = index > 0 ? swimmers[index - 1] : undefined;
   const THRESHOLD = 90;
 
+  // A new swimmer never inherits the open minutes picker (a drag gives no click to close it).
+  useEffect(() => { setPartialOpen(false); }, [index]);
   const commit = (status: AttStatus, minutes: number | null = null) => {
     if (!current || leaving) return;
+    setPartialOpen(false);
     onMark(current.id, status, minutes);
     setLeaving(status === "out" || status === "excused" ? -1 : 1);
     setTimeout(() => { setLeaving(0); setDx(0); setIndex(index + 1); }, 200);
@@ -500,10 +503,11 @@ function TickMode({ swimmers, onMark, onDetail, max, columns = false, busy = fal
   useEffect(() => { if (keys && (!cur || !swimmers.some(s => s.id === cur))) setCur(firstUnmarked()); });
   // Moving by key brings the row into view and puts focus on its first button, so the
   // focus ring and the outline agree and a screen reader announces the swimmer.
+  // Focus goes to the row itself, never a mark button, so Space or Enter after a key move can't mark anyone.
   const focusRow = (id: string) => {
     const row = document.querySelector<HTMLElement>(`[data-reg-id="${CSS.escape(id)}"]`);
     if (!row) return;
-    row.querySelector<HTMLElement>(".reg-mark")?.focus({ preventScroll: true });
+    row.focus({ preventScroll: true });
     row.scrollIntoView({ block: "nearest" });
   };
   const scrollFor = useRef<string | null>(null);
@@ -547,7 +551,7 @@ function TickMode({ swimmers, onMark, onDetail, max, columns = false, busy = fal
     const isCur = showCur && cur === s.id;
     return (
       <li key={s.id} className={"reg-row" + (isCur ? " cur" : "")} aria-current={isCur ? "true" : undefined}
-        data-reg-id={keys ? s.id : undefined}
+        data-reg-id={keys ? s.id : undefined} tabIndex={keys ? -1 : undefined}
         onClick={keys ? () => { if (cur !== s.id) setCur(s.id); } : undefined}
         onFocus={keys ? () => { if (cur !== s.id) setCur(s.id); } : undefined}>
         <span className="reg-who">

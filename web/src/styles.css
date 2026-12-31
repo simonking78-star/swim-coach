@@ -260,6 +260,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .kbd-list > div { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 10px; }
 .kbd-list dt, .kbd-list dd { margin: 0; }
 @media (min-width: 900px) { .kbd-list > div { grid-template-columns: 136px 1fr; } .kbd-list dt { white-space: nowrap; } }
+/* Rows with several keys: on a phone the keys take the room they need and the words wrap beside them */
+@media (max-width: 899px) { .kbd-list > div.kbd-wide { grid-template-columns: max-content 1fr; } .kbd-list > div.kbd-wide dt { white-space: nowrap; } }
 /* Shown only with a mouse and hover (desktop/laptop); phones and touch tablets don't see it. */
 @media not all and (pointer: fine) and (hover: hover) { .mouse-only { display: none !important; } }
 .card-title { font-size: 1.15rem; margin: 0 0 6px; }
@@ -380,6 +382,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .reg-sum-finish .reg-finish-row { flex-direction: column; gap: 6px; }
 .reg-sum-finish .reg-finish-row .btn { min-height: 36px; }
 /* The row the attendance keys act on */
+/* A row focused by the keys shows the current-row outline rather than a second focus ring */
+.reg-row[tabindex]:focus:not(.cur) { outline: none; }
 .reg-row.cur { outline: 2px solid var(--accent-text); outline-offset: 1px; border-radius: 6px; }
 
 /* ---------- Feedback ---------- */
