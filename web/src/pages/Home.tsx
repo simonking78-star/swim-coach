@@ -2,9 +2,10 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { ClubPicker } from "../club/ClubPicker";
 import { useClub } from "../club/ClubProvider";
-import { allowedItems, PANELS, useHomeLayout, type LayoutItem } from "../home/layout";
+import { allowedItems, panelSpans, PANELS, sizeOf, useHomeLayout, type LayoutItem } from "../home/layout";
 import { PANEL_COMPONENTS } from "../home/Panels";
 import { SECTIONS } from "../sections";
+import { useMinWidth } from "../lib/device";
 
 // Configurable home screen: role-based information panels first, then only the
 // section buttons the user has switched on in Settings, both in their chosen order.
@@ -12,6 +13,10 @@ export function Home() {
   const { access } = useAuth();
   const { layout, loading } = useHomeLayout();
   const { club } = useClub();
+  // Grid columns follow the window: 3 at 1440px and wider, 2 from 1100px, else 1 (A-129).
+  const wide3 = useMinWidth(1440);
+  const wide2 = useMinWidth(1100);
+  const cols = wide3 ? 3 : wide2 ? 2 : 1;
   const { panels, buttons } = allowedItems(layout, access);
   const shownPanels = panels.filter(p => p.visible);
   const shownButtons = buttons.filter(b => b.visible);
@@ -24,14 +29,18 @@ export function Home() {
   const clubPanels = shownPanels.filter(p => scopeOf(p) === "club");
   const clubFirst = shownPanels.length > 0 && scopeOf(shownPanels[0]) === "club";
 
-  const renderPanels = (list: LayoutItem[]) => (
-    <div className="panel-grid">
-      {list.map(p => {
-        const Panel = PANEL_COMPONENTS[p.id as keyof typeof PANEL_COMPONENTS];
-        return <Panel key={p.id} />;
-      })}
-    </div>
-  );
+  // Each group is its own grid, so spans (S/M/L plus the fill rule) are worked out per group.
+  const renderPanels = (list: LayoutItem[]) => {
+    const spans = panelSpans(list.map(sizeOf), cols);
+    return (
+      <div className="panel-grid">
+        {list.map((p, i) => {
+          const Panel = PANEL_COMPONENTS[p.id as keyof typeof PANEL_COMPONENTS];
+          return <Panel key={p.id} span={spans[i]} />;
+        })}
+      </div>
+    );
+  };
 
   const systemGroup = systemPanels.length > 0 && (
     <section className="panel-group" aria-label="All clubs">{renderPanels(systemPanels)}</section>

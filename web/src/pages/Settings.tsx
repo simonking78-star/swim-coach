@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { allowedItems, defaultLayout, PANELS, useHomeLayout, type HomeLayout, type LayoutItem } from "../home/layout";
+import { allowedItems, defaultLayout, PANEL_SIZES, PANELS, sizeOf, useHomeLayout, type HomeLayout, type LayoutItem, type PanelSize } from "../home/layout";
 import { SECTIONS } from "../sections";
 import { isSharedDevice, readDensity, readShortcutsOn, setDensity, writeShortcutsOn, type Density } from "../lib/device";
 
@@ -41,6 +41,10 @@ export function Settings() {
     update(list, next);
   };
 
+  // Panel size S/M/L (A-129): saved on the panel's layout item.
+  const resize = (id: string, size: PanelSize) =>
+    apply({ ...layout, panels: layout.panels.map(p => (p.id === id ? { ...p, size } : p)) });
+
   const status = save.isPending ? "Saving…" : save.isError ? `Not saved: ${(save.error as Error).message}` : save.isSuccess ? "Saved" : "";
 
   return (
@@ -59,6 +63,8 @@ export function Settings() {
             labelFor={id => PANELS.find(p => p.id === id)!}
             onToggle={id => toggle("panels", allowed.panels, id)}
             onMove={(i, d) => move("panels", allowed.panels, i, d)}
+            sizeFor={sizeOf}
+            onSize={resize}
             empty="No information panels are available for your role."
           />
           <ItemList
@@ -82,16 +88,24 @@ export function Settings() {
   );
 }
 
+const SIZE_NAMES: Record<PanelSize, string> = { s: "small", m: "medium", l: "large" };
+
 function ItemList(props: {
   title: string; hint: string; items: LayoutItem[]; empty: string;
   labelFor: (id: string) => { label: string; description: string };
   onToggle: (id: string) => void; onMove: (index: number, delta: number) => void;
+  /** panels only: current size and how to change it */
+  sizeFor?: (item: LayoutItem) => PanelSize; onSize?: (id: string, size: PanelSize) => void;
 }) {
-  const { title, hint, items, empty, labelFor, onToggle, onMove } = props;
+  const { title, hint, items, empty, labelFor, onToggle, onMove, sizeFor, onSize } = props;
+  const sizable = !!(sizeFor && onSize);
   return (
     <section className="card settings-card">
       <h2>{title}</h2>
       <p className="dim">{hint}</p>
+      {sizable && items.some(i => i.visible) && (
+        <p className="hint size-hint">Size: S one column, M two, L full width. Applies on wide screens.</p>
+      )}
       {items.length === 0 ? <p className="dim">{empty}</p> : (
         <ol className="order-list">
           {items.map((item, i) => {
@@ -105,6 +119,18 @@ function ItemList(props: {
                   <strong>{label}</strong>
                   <span className="dim">{description}</span>
                 </label>
+                {sizable && item.visible && (
+                  <span className="size-seg" role="group" aria-label={`Size of ${label}`}>
+                    {PANEL_SIZES.map(sz => {
+                      const on = sizeFor!(item) === sz;
+                      return (
+                        <button key={sz} type="button" aria-pressed={on} aria-label={`Size of ${label}: ${SIZE_NAMES[sz]}`} onClick={() => onSize!(item.id, sz)}>
+                          {sz.toUpperCase()}
+                        </button>
+                      );
+                    })}
+                  </span>
+                )}
                 <span className="order-btns">
                   <button type="button" className="icon-btn plain" aria-label={`Move ${label} up`} disabled={!item.visible || i === 0} onClick={() => onMove(i, -1)}>↑</button>
                   <button type="button" className="icon-btn plain" aria-label={`Move ${label} down`} disabled={!item.visible || i >= shownCount - 1} onClick={() => onMove(i, 1)}>↓</button>
