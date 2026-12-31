@@ -51,3 +51,7 @@ const SHORTCUTS_KEY = "ct.shortcutsOff";
 /** Single-key keyboard shortcuts (A-130). On unless turned off on this device (WCAG 2.1.4). */
 export const readShortcutsOn = () => read(SHORTCUTS_KEY) !== "1";
 export const writeShortcutsOn = (on: boolean) => write(SHORTCUTS_KEY, on ? null : "1");
+
+/** A mouse (or trackpad) with hover: a desktop or laptop rather than a touch screen. */
+export const isMouseDevice = () =>
+  typeof matchMedia === "function" && matchMedia("(pointer: fine) and (hover: hover)").matches;
