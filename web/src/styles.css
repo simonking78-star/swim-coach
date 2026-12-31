@@ -2071,3 +2071,28 @@ table.data thead th.own { color: #9B1C17; }
   .pane-layout.split .attach-bar { bottom: 0; }
   .pane-detail.drill-pane > .card, .pane-detail.drill-pane > .pane-close { max-width: 760px; }
 }
+
+/* ---------- Statistics: filters in a sticky left column at 1280px+ (A-128) ---------- */
+/* Used on Swimmer comparison, Regression analysis and Monthly squad review only. */
+.stats-layout { display: block; }
+.stats-main { min-width: 0; }
+@media (max-width: 1279.98px) {
+  .stats-side + .stats-main { margin-top: 14px; }
+  /* Monthly squad review: the export card sits in the side column on desktop but keeps
+     its place after the results below 1280px. */
+  .stats-layout.keep-order { display: flex; flex-direction: column; }
+  .stats-layout.keep-order > .stats-side { display: contents; }
+  .stats-layout.keep-order .stats-side-end { order: 1; margin-top: 14px; }
+}
+@media (min-width: 1280px) {
+  .stats-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .stats-side {
+    position: sticky; top: calc(var(--topbar-h) + 12px);
+    max-height: calc(100dvh - var(--topbar-h) - 24px); overflow-y: auto; padding: 2px;
+  }
+  .stats-side .card { padding: 12px 14px; }
+  .stats-side .field-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .stats-side .seg-3 { grid-template-columns: minmax(0, 1fr); }
+  .stats-side label, .stats-side .choice-set { margin-top: 8px; }
+}
+@media print { .stats-layout { display: block; } .stats-side { position: static; max-height: none; overflow: visible; } }

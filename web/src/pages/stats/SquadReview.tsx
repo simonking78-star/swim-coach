@@ -74,6 +74,8 @@ export default function SquadReview() {
       <StatsBack />
       <div className="page-head"><h1><span aria-hidden="true">📅</span> Monthly squad review</h1><p className="dim">Attendance, race times, skills and feedback by squad, month on month</p></div>
 
+      <div className="stats-layout keep-order">
+      <aside className="stats-side" aria-label="Filters">
       <section className="card">
         <ClubPicker />
         <div className="field-pair">
@@ -94,14 +96,7 @@ export default function SquadReview() {
         )}
       </section>
 
-      {q.isLoading && <p className="dim">Loading…</p>}
-      {q.error && <section className="card"><p className="dim">{q.error instanceof ReviewNotInstalled ? q.error.message : "Couldn't load the review: " + (q.error as Error).message}</p></section>}
-      {q.data && !rows.length && <section className="card"><p className="dim">No squads you can see in this club.</p></section>}
-      {rows.length > 0 && month && (mode === "squads"
-        ? <BySquad rows={rows} month={month} metricKey={metricKey} club={club!} />
-        : <Trend rows={rows} squadId={squadId} metricKey={metricKey} club={club!} />)}
-
-      <section className="card no-print">
+      <section className="card no-print stats-side-end">
         <div className="btn-row">
           <button type="button" className="btn" onClick={downloadCsv} disabled={!rows.length}>Download CSV</button>
           <button type="button" className="btn" onClick={print} disabled={!rows.length}>Print / PDF summary</button>
@@ -125,6 +120,17 @@ export default function SquadReview() {
           </dl>
         </details>
       </section>
+      </aside>
+
+      <div className="stats-main">
+      {q.isLoading && <p className="dim">Loading…</p>}
+      {q.error && <section className="card"><p className="dim">{q.error instanceof ReviewNotInstalled ? q.error.message : "Couldn't load the review: " + (q.error as Error).message}</p></section>}
+      {q.data && !rows.length && <section className="card"><p className="dim">No squads you can see in this club.</p></section>}
+      {rows.length > 0 && month && (mode === "squads"
+        ? <BySquad rows={rows} month={month} metricKey={metricKey} club={club!} />
+        : <Trend rows={rows} squadId={squadId} metricKey={metricKey} club={club!} />)}
+      </div>
+      </div>
 
       {rows.length > 0 && <PrintSheet club={club!} rows={exportRows()} trend={mode === "trend"} month={month} />}
     </>

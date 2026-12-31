@@ -55,6 +55,8 @@ export default function Regression() {
       <StatsBack />
       <div className="page-head"><h1><span aria-hidden="true">📈</span> Regression analysis</h1><p className="dim">A swimmer's trend in one event against Sussex county qualifying times</p></div>
 
+      <div className="stats-layout">
+      <aside className="stats-side" aria-label="Filters">
       <section className="card">
         <h2 className="card-title">Swimmer &amp; event</h2>
         <ClubPicker />
@@ -98,12 +100,16 @@ export default function Regression() {
           </>
         )}
       </section>
+      </aside>
 
+      <div className="stats-main">
       {sw && rows.isLoading && <p className="dim">Loading results…</p>}
       {sw && rows.error && <p className="msg error">Couldn't load results.</p>}
       {sw && rows.data && events.length === 0 && <section className="card"><p className="dim">No race results on record for this swimmer yet.</p></section>}
-      {sw && rows.data && events.length > 0 && (!event || !sex) && <section className="card"><p className="dim">Choose an event{sex ? "" : " and sex"} above to draw the chart.</p></section>}
+      {sw && rows.data && events.length > 0 && (!event || !sex) && <section className="card"><p className="dim">Choose an event{sex ? "" : " and sex"} to draw the chart.</p></section>}
       {sw && rows.data && event && sex && <RegressionResult sw={sw} event={event} sex={sex} rows={rows.data.filter(r => r.event === event)} />}
+      </div>
+      </div>
     </>
   );
 }

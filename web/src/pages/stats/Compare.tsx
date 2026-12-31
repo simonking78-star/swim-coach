@@ -94,6 +94,8 @@ export default function Compare() {
       <StatsBack />
       <div className="page-head"><h1><span aria-hidden="true">⚖️</span> Swimmer comparison</h1><p className="dim">A swimmer against another swimmer, their birth-year average or a squad average</p></div>
 
+      <div className="stats-layout">
+      <aside className="stats-side" aria-label="Filters">
       <section className="card">
         <h2 className="card-title">Filters</h2>
         <div className="field-pair">
@@ -162,7 +164,9 @@ export default function Compare() {
         </fieldset>
         {mode !== "swimmer" && <p className="hint">Group averages are shown as % improvement — raw times from swimmers of different speeds can't be fairly averaged.</p>}
       </section>
+      </aside>
 
+      <div className="stats-main">
       {loading && <p className="dim">Loading results…</p>}
       {loadErr && <p className="msg error">Couldn't load the results archive.</p>}
       {!loading && !loadErr && (
@@ -171,6 +175,8 @@ export default function Compare() {
           allDates={(rowsQ.data ?? []).map(r => r.meet_date)}
         />
       )}
+      </div>
+      </div>
     </>
   );
 }
