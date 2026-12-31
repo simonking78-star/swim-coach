@@ -9,12 +9,19 @@ import { useAuth } from "../auth/AuthProvider";
 // ---------------------------------------------------------------------------
 export type PanelId = "system" | "squads" | "squadFeedback" | "feedbackCoverage";
 
+/** Panel width on wide screens (A-129): S one column, M two, L the full row. */
+export type PanelSize = "s" | "m" | "l";
+export const PANEL_SIZES: PanelSize[] = ["s", "m", "l"];
+const isSize = (v: unknown): v is PanelSize => typeof v === "string" && (PANEL_SIZES as string[]).includes(v);
+
 export interface PanelDef {
   id: PanelId;
   label: string;
   description: string;
   /** "system" = across every club the user can see; "club" = follows the club picker */
   scope: "system" | "club";
+  /** width on wide screens until the user picks another in Settings */
+  defaultSize: PanelSize;
   /** whether this user's roles can have the panel at all */
   available: (a: Access | null) => boolean;
 }
@@ -26,6 +33,7 @@ const levelIn = (a: Access | null, section: Parameters<typeof sectionLevel>[1], 
 export const PANELS: PanelDef[] = [
   {
     id: "system",
+    defaultSize: "l",
     label: "System totals",
     description: "Clubs, swimmers, personal bests and feedback across everything you can see",
     scope: "system",
@@ -33,6 +41,7 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: "squads",
+    defaultSize: "m",
     label: "Squads at a glance",
     description: "Swimmers and feedback posts per squad",
     scope: "club",
@@ -40,6 +49,7 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: "squadFeedback",
+    defaultSize: "s",
     label: "Squad feedback",
     description: "Latest feedback for a squad from the head coach and other coaches",
     scope: "club",
@@ -47,6 +57,7 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: "feedbackCoverage",
+    defaultSize: "s",
     label: "Feedback coverage",
     description: "Swimmers in your squads with no feedback in the last 30 days",
     scope: "club",
@@ -60,7 +71,12 @@ const DEFAULT_BUTTONS = ["attendance", "feedback"];
 // ---------------------------------------------------------------------------
 // Saved layout: order + visibility for panels and buttons
 // ---------------------------------------------------------------------------
-export interface LayoutItem { id: string; visible: boolean; }
+export interface LayoutItem {
+  id: string;
+  visible: boolean;
+  /** panels only; unset means the panel's default size */
+  size?: PanelSize;
+}
 export interface HomeLayout { panels: LayoutItem[]; buttons: LayoutItem[]; }
 
 export function defaultLayout(): HomeLayout {
@@ -79,10 +95,44 @@ function mergeList(saved: LayoutItem[] | undefined, defaults: LayoutItem[]): Lay
   const out: LayoutItem[] = [];
   for (const raw of saved || []) {
     const item = RENAMED[raw.id] ? { ...raw, id: RENAMED[raw.id] } : raw;
-    if (known.has(item.id) && !out.some(o => o.id === item.id)) out.push({ id: item.id, visible: !!item.visible });
+    if (known.has(item.id) && !out.some(o => o.id === item.id)) {
+      const kept: LayoutItem = { id: item.id, visible: !!item.visible };
+      if (isSize(item.size)) kept.size = item.size;
+      out.push(kept);
+    }
   }
   for (const d of defaults) if (!out.some(o => o.id === d.id)) out.push(d);
   return out;
+}
+
+/** The size a panel is shown at: the user's choice, else the panel's default. */
+export function sizeOf(item: LayoutItem): PanelSize {
+  if (isSize(item.size)) return item.size;
+  return PANELS.find(p => p.id === item.id)?.defaultSize ?? "s";
+}
+
+/**
+ * Columns each panel spans in a grid of `cols` columns, in reading order.
+ * S = 1, M = 2, L = the full row (each capped at `cols`). Panels fill rows in order;
+ * when the next panel doesn't fit, the last panel in the row grows to fill it, and
+ * the final panel always fills its row, so the grid never has holes.
+ */
+export function panelSpans(sizes: PanelSize[], cols: number): number[] {
+  const c = Math.max(1, Math.floor(cols));
+  const want = (s: PanelSize) => Math.min(c, s === "l" ? c : s === "m" ? 2 : 1);
+  const spans: number[] = [];
+  let used = 0;
+  sizes.forEach((s, i) => {
+    const w = want(s);
+    if (used > 0 && used + w > c) {
+      spans[i - 1] += c - used;
+      used = 0;
+    }
+    spans.push(w);
+    used = (used + w) % c;
+  });
+  if (used > 0 && spans.length) spans[spans.length - 1] += c - used;
+  return spans;
 }
 
 export function normaliseLayout(raw: unknown): HomeLayout {
