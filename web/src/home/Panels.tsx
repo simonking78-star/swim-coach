@@ -5,9 +5,13 @@ import { useAuth } from "../auth/AuthProvider";
 import { fmtCount, fmtDate, useHomeStats, useSquadFeedback, type HomeStats } from "../lib/stats";
 import { useClub } from "../club/ClubProvider";
 
-function PanelShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+/** Columns a panel spans in the home grid (A-129); 1 or unset = one column. */
+export interface PanelProps { span?: number; }
+
+function PanelShell({ title, subtitle, span, children }: { title: string; subtitle?: string; span?: number; children: React.ReactNode }) {
+  const spanClass = span === 2 ? " span-2" : span && span >= 3 ? " span-3" : "";
   return (
-    <section className="card panel">
+    <section className={"card panel" + spanClass}>
       <header className="panel-head">
         <h2>{title}</h2>
         {subtitle && <span className="dim">{subtitle}</span>}
@@ -34,11 +38,11 @@ function StatTile({ label, value, note }: { label: string; value: number; note?:
 }
 
 /** Superadmin / club admin: totals across everything the user can see. */
-export function SystemPanel() {
+export function SystemPanel({ span }: PanelProps) {
   const q = useHomeStats(null);
   const s = q.data;
   return (
-    <PanelShell title="System totals" subtitle="All clubs you have access to">
+    <PanelShell title="System totals" subtitle="All clubs you have access to" span={span}>
       <StatusLine loading={q.isLoading} error={q.error} />
       {s && (
         <div className="stat-row">
@@ -53,12 +57,12 @@ export function SystemPanel() {
 }
 
 /** Coaches: swimmers and feedback per squad for the selected club. */
-export function SquadsPanel() {
+export function SquadsPanel({ span }: PanelProps) {
   const { club } = useClub();
   const q = useHomeStats(club);
   const squads = q.data?.squads ?? [];
   return (
-    <PanelShell title="Squads at a glance">
+    <PanelShell title="Squads at a glance" span={span}>
       <StatusLine loading={q.isLoading} error={q.error} />
       {q.data && squads.length === 0 && <p className="dim">No squads you can see in this club.</p>}
       {squads.length > 0 && (
@@ -109,7 +113,7 @@ function Totals({ squads }: { squads: HomeStats["squads"] }) {
 }
 
 /** Latest squad feedback from any coach, for one squad at a time. */
-export function SquadFeedbackPanel() {
+export function SquadFeedbackPanel({ span }: PanelProps) {
   const { club } = useClub();
   const stats = useHomeStats(club);
   const squads = stats.data?.squads ?? [];
@@ -122,7 +126,7 @@ export function SquadFeedbackPanel() {
   const fb = useSquadFeedback(squadId);
 
   return (
-    <PanelShell title="Squad feedback" subtitle="From the head coach and other coaches">
+    <PanelShell title="Squad feedback" subtitle="From the head coach and other coaches" span={span}>
       <StatusLine loading={stats.isLoading} error={stats.error} />
       {stats.data && squads.length === 0 && <p className="dim">No squads you can see in this club.</p>}
       {squads.length > 0 && (
@@ -157,14 +161,14 @@ export function SquadFeedbackPanel() {
 }
 
 /** Coaches: per squad, how many swimmers have had feedback recently, and who hasn't. */
-export function FeedbackCoveragePanel() {
+export function FeedbackCoveragePanel({ span }: PanelProps) {
   const { club } = useClub();
   const { access } = useAuth();
   const q = useCoverage(club, access);
   const squads = q.data ?? [];
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <PanelShell title="Feedback coverage" subtitle={`Swimmer feedback in the last ${COVERAGE_DAYS} days`}>
+    <PanelShell title="Feedback coverage" subtitle={`Swimmer feedback in the last ${COVERAGE_DAYS} days`} span={span}>
       <StatusLine loading={q.isLoading} error={q.error} />
       {q.data && squads.length === 0 && <p className="dim">No swimmers in your squads at this club.</p>}
       {squads.length > 0 && (
