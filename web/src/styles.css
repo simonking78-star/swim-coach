@@ -2144,3 +2144,9 @@ table.data thead th.own { color: #9B1C17; }
   .stats-side label, .stats-side .choice-set { margin-top: 8px; }
 }
 @media print { .stats-layout { display: block; } .stats-side { position: static; max-height: none; overflow: visible; padding: 0; margin: 0; } }
+
+/* Roster saved views (A-105) */
+.view-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.view-save { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 100%; }
+.view-save input { flex: 1 1 180px; min-width: 0; max-width: 320px; }
+.view-actions .small { margin-left: 2px; }

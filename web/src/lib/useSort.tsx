@@ -6,8 +6,8 @@ import { useMemo, useState, type ReactNode } from "react";
 export type SortVal = string | number | null | undefined;
 export interface SortState { key: string; dir: 1 | -1; }
 
-export function useSort<T>(rows: T[], getters: Record<string, (r: T) => SortVal>) {
-  const [sort, setSort] = useState<SortState | null>(null);
+export function useSort<T>(rows: T[], getters: Record<string, (r: T) => SortVal>, initial: SortState | null = null) {
+  const [sort, setSort] = useState<SortState | null>(initial);
   const sorted = useMemo(() => {
     const get = sort && getters[sort.key];
     if (!sort || !get) return rows;
@@ -21,7 +21,7 @@ export function useSort<T>(rows: T[], getters: Record<string, (r: T) => SortVal>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, sort]);
   const click = (key: string) => setSort(s => (!s || s.key !== key ? { key, dir: 1 } : s.dir === 1 ? { key, dir: -1 } : null));
-  return { sorted, sort, click };
+  return { sorted, sort, click, setSort };
 }
 
 /** A sortable column header. */
