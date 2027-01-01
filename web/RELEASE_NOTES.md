@@ -2,6 +2,9 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Desktop attendance (A-130 part 2)
+- A-130 part 2: with a mouse, Attendance opens on the Tick list; on wide screens big registers show in two columns with a summary beside them; keys I, O, E and P mark In, Out, Excused and Part session, and the arrow keys or J/K move through the register (switch off in Settings).
+
 ## Unreleased — Statistics filters in a left column on a computer (A-128 part 2)
 - **A-128 part 2: on screens 1280px and wider, Swimmer comparison, Regression analysis and Monthly squad review show their filters in a left column that stays in view while you scroll.** The charts and tables sit beside it. On Monthly squad review the Download CSV and Print / PDF summary buttons move into that column too.
 - Phones and smaller screens look as before. Printing is unchanged.

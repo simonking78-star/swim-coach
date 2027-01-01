@@ -275,6 +275,9 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .kbd-list { margin: 4px 0 10px; display: grid; gap: 6px; }
 .kbd-list > div { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 10px; }
 .kbd-list dt, .kbd-list dd { margin: 0; }
+@media (min-width: 900px) { .kbd-list > div { grid-template-columns: 136px 1fr; } .kbd-list dt { white-space: nowrap; } }
+/* Rows with several keys: on a phone the keys take the room they need and the words wrap beside them */
+@media (max-width: 899px) { .kbd-list > div.kbd-wide { grid-template-columns: max-content 1fr; } .kbd-list > div.kbd-wide dt { white-space: nowrap; } }
 /* Shown only with a mouse and hover (desktop/laptop); phones and touch tablets don't see it. */
 @media not all and (pointer: fine) and (hover: hover) { .mouse-only { display: none !important; } }
 .card-title { font-size: 1.15rem; margin: 0 0 6px; }
@@ -357,7 +360,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 @media (max-width: 899px) { body:has(.reg-finish) .sugg-fab { display: none; } }
 
 .mins-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 10px; border-radius: 10px; background: #fff4e0; border: 1px solid #f2d49b; }
-.mins-other { display: flex; gap: 6px; align-items: center; }
+.mins-other { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mins-warn { font-size: .82rem; color: var(--amber-text); }
 .mins-other input { width: 90px; margin: 0; min-height: 34px; padding: 4px 8px; }
 
 /* ---------- Attendance done ---------- */
@@ -371,6 +375,32 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 @media (min-width: 640px) { .next-row { grid-template-columns: 1fr 1fr; } }
 .done-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 @media (min-width: 900px) { .att-register, .att-setup { max-width: 640px; } }
+
+/* Wide register (A-130): two columns of the tick list and a summary beside them, from 1280px with more than ten swimmers */
+.att-register.wide { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0 24px; align-items: start; }
+.att-register.wide > .session-line { grid-column: 1 / -1; }
+.reg-main { min-width: 0; }
+.reg-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; }
+.reg-cols > .reg-list { margin-top: 0; }
+.reg-summary { position: sticky; top: calc(var(--topbar-h) + 12px); display: flex; flex-direction: column; gap: 8px; padding-left: 20px; border-left: 1px solid var(--border); }
+.reg-summary .progress-track.reg-track { margin: 0; }
+.reg-summary .reg-counts { margin: 0; }
+.reg-sum-tally { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.reg-sum-tally .done-stat { padding: 6px 4px; }
+.reg-sum-tally .done-stat .n { font-size: 1.3rem; }
+.reg-sum-line { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: .85rem; }
+.reg-keys { margin: 0; font-size: .8rem; color: var(--text-dim); line-height: 1.9; }
+.reg-keys { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.reg-keys > span { white-space: nowrap; }
+.reg-keys kbd + kbd { margin-left: 2px; }
+.reg-sum-finish { padding-top: 8px; border-top: 1px solid var(--border); }
+.reg-sum-finish p { margin: 0 0 8px; font-size: .85rem; }
+.reg-sum-finish .reg-finish-row { flex-direction: column; gap: 6px; }
+.reg-sum-finish .reg-finish-row .btn { min-height: 36px; }
+/* The row the attendance keys act on */
+/* A row focused by the keys shows the current-row outline rather than a second focus ring */
+.reg-row[tabindex]:focus:not(.cur) { outline: none; }
+.reg-row.cur { outline: 2px solid var(--accent-text); outline-offset: 1px; border-radius: 6px; }
 
 /* ---------- Feedback ---------- */
 .fb-mode { margin-bottom: 12px; }
@@ -1211,6 +1241,10 @@ label.check-line input { width: 20px; height: 20px; min-height: 0; margin: 2px 0
   :root:not([data-density="comfortable"]) select { padding-right: 26px; }
   :root:not([data-density="comfortable"]) .nav-item { padding-block: 6px; font-size: .92rem; }
   table.data tbody tr:hover > * { background: #f5fbfe; }
+  /* Register rows (A-130 part 2) */
+  :root:not([data-density="comfortable"]) .reg-row { padding: 4px 0; }
+  :root:not([data-density="comfortable"]) .reg-mark { width: 48px; height: 32px; border-radius: 8px; }
+  :root:not([data-density="comfortable"]) .reg-more { width: 32px; height: 32px; margin-right: 0; font-size: 1.2rem; border-radius: 8px; }
 }
 /* Test sets: monthly window and swimmer comparison */
 .test-set-block + .test-set-block { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 12px; }

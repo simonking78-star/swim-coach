@@ -9,9 +9,11 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
         <div><dt><kbd>n</kbd></dt><dd>New (plan, drill, term, timetable, account…)</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>Close a dialog or menu, or leave the search box</dd></div>
         <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Next or previous swimmer (Swimmers, on a wide screen with a swimmer open)</dd></div>
+        <div className="kbd-wide"><dt><kbd>I</kbd> <kbd>O</kbd> <kbd>E</kbd> <kbd>P</kbd></dt><dd>Attendance tick list: In, Out, Excused, Part session</dd></div>
+        <div className="kbd-wide"><dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>J</kbd> <kbd>K</kbd></dt><dd>Move through the register</dd></div>
         <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
       </dl>
-      <p className="dim small">They work where the page has a search box or a New button, and never while you're typing in a field. Turn them off in Settings → This device.</p>
+      <p className="dim small">Each works only where the page has the thing it acts on, such as a search box, a New button or the attendance register, and never while you're typing in a field. The register keys work with a mouse. Turn them off in Settings → This device.</p>
     </Modal>
   );
 }

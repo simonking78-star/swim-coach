@@ -5,6 +5,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { useClub } from "../club/ClubProvider";
 import { ClubPicker } from "../club/ClubPicker";
 import { canEdit, LEVEL_NOTE, sectionLevel } from "../lib/access";
+import { isMouseDevice, readShortcutsOn, useMinWidth } from "../lib/device";
+import { useRegisterKeys } from "../lib/useRegisterKeys";
 import { loadAwardSquads, sessionKey } from "../lib/awards";
 import {
   POOLS, WHOLE_CLUB, applyMark, searchGuests, type GuestCandidate, coachName, loadPlanDistance, totalDistance, fmtDay, loadPlanOptions, loadRegister, loadSquadNames, logEvent,
@@ -86,7 +88,8 @@ function Setup({ onStart }: { onStart: (s: AttSession, list: AttSwimmer[]) => vo
   const [end, setEnd] = useState("");
   const [pool, setPool] = useState<Pool | null>(null);
   const [planId, setPlanId] = useState("");
-  const [mode, setMode] = useState<"swipe" | "tick">("swipe");
+  // With a mouse the tick list is quicker; touch screens start on card swipe. Either can be chosen.
+  const [mode, setMode] = useState<"swipe" | "tick">(() => (isMouseDevice() ? "tick" : "swipe"));
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -293,44 +296,103 @@ function Register({ session, swimmers, setSwimmers, setSession, onFinish }: Regi
     if (mode === "swipe") { const i = swimmers.findIndex(s => s.status === null); setIndex(i < 0 ? swimmers.length : i); }
   };
 
+  // Two columns and a summary beside them: tick list, a wide screen and more than ten swimmers.
+  // Held steady while Finish is saving, so its button isn't swapped out mid-save.
+  const wideNow = useMinWidth(1280) && session.mode === "tick" && swimmers.length > 10;
+  const wideRef = useRef(wideNow);
+  if (!finishing) wideRef.current = wideNow;
+  const wide = wideRef.current;
+
+  const marked = swimmers.length - counts.unmarked;
+  const progress = (
+    <>
+      <p className="reg-progress">
+        <strong>{marked} of {swimmers.length} marked</strong>
+        {!wide && counts.pct !== null && <span className="dim" title="Excused and unmarked swimmers aren't counted">{counts.pct}% here so far</span>}
+      </p>
+      <div className="progress-track reg-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${swimmers.length ? (100 * marked) / swimmers.length : 0}%` }} /></div>
+    </>
+  );
+  const countsLine = <p className={"reg-counts dim" + (wide ? " sr-only" : "")} aria-live="polite">{counts.in} in, {counts.partial} partial, {counts.out} out, {counts.excused} excused</p>;
+  const switcher = (
+    <div className="seg seg-2" role="group" aria-label="Marking method">
+      <button type="button" className={"seg-btn" + (session.mode === "tick" ? " on" : "")} aria-pressed={session.mode === "tick"} onClick={() => switchMode("tick")}>Tick list</button>
+      <button type="button" className={"seg-btn" + (session.mode === "swipe" ? " on" : "")} aria-pressed={session.mode === "swipe"} onClick={() => switchMode("swipe")}>Card swipe</button>
+    </div>
+  );
+  const finishBlock = (
+    <>
+      {counts.unmarked > 0 && (
+        <p>{counts.unmarked === 1 ? "1 swimmer isn't marked. Finishing will mark them out." : `${counts.unmarked} swimmers aren't marked. Finishing will mark them out.`}</p>
+      )}
+      <div className="reg-finish-row">
+        {counts.unmarked > 0 && <button type="button" className="btn" onClick={allIn} disabled={finishing}>{counts.unmarked === 1 ? "Mark 1 in" : `Mark all ${counts.unmarked} in`}</button>}
+        <button type="button" className="btn primary" onClick={finish} disabled={finishing}>{finishing ? "Saving…" : "Finish session"}</button>
+      </div>
+    </>
+  );
+  const notices = (
+    <>
+      {saveNote === "queued" && <p className="notice">No signal — marks are stored on this phone and will sync when you're back online.</p>}
+      {saveNote === "failed" && <p className="notice warn" role="alert">A mark couldn't be saved. Check your connection and that you can mark this squad, then mark that swimmer again.</p>}
+    </>
+  );
+  const addBlock = (
+    <div className="att-add">
+      <button type="button" className="btn wide" aria-expanded={addOpen} onClick={() => setAddOpen(o => !o)}>Add a swimmer from another squad</button>
+      {addOpen && <AddGuests club={session.club} present={swimmers.map(s => s.id)} onAdd={addGuests} onClose={() => setAddOpen(false)} />}
+    </div>
+  );
+
+  if (wide) {
+    return (
+      <div className="card att-register wide">
+        <p className="session-line">{sessionLine(session)}</p>
+        <div className="reg-main">
+          {notices}
+          <TickMode swimmers={swimmers} onMark={mark} onDetail={detail} max={session.sessionMinutes} columns busy={finishing} />
+          {addBlock}
+        </div>
+        <aside className="reg-summary" aria-label="Register summary">
+          {progress}
+          {countsLine}
+          <div className="reg-sum-tally">
+            <div className="done-stat in"><span className="n">{counts.in}</span><span>In</span></div>
+            <div className="done-stat"><span className="n">{counts.partial}</span><span>Part session</span></div>
+            <div className="done-stat out"><span className="n">{counts.out}</span><span>Out</span></div>
+            <div className="done-stat"><span className="n">{counts.excused}</span><span>Excused</span></div>
+          </div>
+          <p className="reg-sum-line"><span>Not marked: <strong>{counts.unmarked}</strong></span>{counts.pct !== null && <span title="Excused and unmarked swimmers aren't counted"><strong>{counts.pct}%</strong> here so far</span>}</p>
+          <p className="reg-sum-line">Distance so far: <strong>{totalDistance(swimmers).toLocaleString()} m</strong></p>
+          {switcher}
+          {readShortcutsOn() && (
+            <p className="reg-keys mouse-only"><span><kbd>I</kbd> In</span><span><kbd>O</kbd> Out</span><span><kbd>E</kbd> Excused</span><span><kbd>P</kbd> Part session</span><span><kbd>↑</kbd><kbd>↓</kbd> Move</span></p>
+          )}
+          <div className="reg-sum-finish">{finishBlock}</div>
+        </aside>
+      </div>
+    );
+  }
+
   return (
     <div className="card att-register">
       <p className="session-line">{sessionLine(session)}</p>
 
       <div className="reg-head">
-        <p className="reg-progress">
-          <strong>{swimmers.length - counts.unmarked} of {swimmers.length} marked</strong>
-          {counts.pct !== null && <span className="dim" title="Excused and unmarked swimmers aren't counted">{counts.pct}% here so far</span>}
-        </p>
-        <div className="progress-track reg-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${swimmers.length ? (100 * (swimmers.length - counts.unmarked)) / swimmers.length : 0}%` }} /></div>
-        <p className="reg-counts dim" aria-live="polite">{counts.in} in, {counts.partial} partial, {counts.out} out, {counts.excused} excused</p>
-        <div className="seg seg-2" role="group" aria-label="Marking method">
-          <button type="button" className={"seg-btn" + (session.mode === "tick" ? " on" : "")} aria-pressed={session.mode === "tick"} onClick={() => switchMode("tick")}>Tick list</button>
-          <button type="button" className={"seg-btn" + (session.mode === "swipe" ? " on" : "")} aria-pressed={session.mode === "swipe"} onClick={() => switchMode("swipe")}>Card swipe</button>
-        </div>
+        {progress}
+        {countsLine}
+        {switcher}
       </div>
 
-      {saveNote === "queued" && <p className="notice">No signal — marks are stored on this phone and will sync when you're back online.</p>}
-      {saveNote === "failed" && <p className="notice warn" role="alert">A mark couldn't be saved. Check your connection and that you can mark this squad, then mark that swimmer again.</p>}
+      {notices}
 
       {session.mode === "swipe"
         ? <SwipeMode swimmers={swimmers} index={index} setIndex={setIndex} onMark={mark} onDetail={detail} max={session.sessionMinutes} />
-        : <TickMode swimmers={swimmers} onMark={mark} onDetail={detail} max={session.sessionMinutes} />}
+        : <TickMode swimmers={swimmers} onMark={mark} onDetail={detail} max={session.sessionMinutes} busy={finishing} />}
 
-      <div className="att-add">
-        <button type="button" className="btn wide" aria-expanded={addOpen} onClick={() => setAddOpen(o => !o)}>Add a swimmer from another squad</button>
-        {addOpen && <AddGuests club={session.club} present={swimmers.map(s => s.id)} onAdd={addGuests} onClose={() => setAddOpen(false)} />}
-      </div>
+      {addBlock}
 
-      <div className="reg-finish">
-        {counts.unmarked > 0 && (
-          <p>{counts.unmarked === 1 ? "1 swimmer isn't marked. Finishing will mark them out." : `${counts.unmarked} swimmers aren't marked. Finishing will mark them out.`}</p>
-        )}
-        <div className="reg-finish-row">
-          {counts.unmarked > 0 && <button type="button" className="btn" onClick={allIn} disabled={finishing}>{counts.unmarked === 1 ? "Mark 1 in" : `Mark all ${counts.unmarked} in`}</button>}
-          <button type="button" className="btn primary" onClick={finish} disabled={finishing}>{finishing ? "Saving…" : "Finish session"}</button>
-        </div>
-      </div>
+      <div className="reg-finish">{finishBlock}</div>
     </div>
   );
 }
@@ -355,8 +417,11 @@ function SwipeMode({ swimmers, index, setIndex, onMark, onDetail, max }: {
   const last = index > 0 ? swimmers[index - 1] : undefined;
   const THRESHOLD = 90;
 
+  // A new swimmer never inherits the open minutes picker (a drag gives no click to close it).
+  useEffect(() => { setPartialOpen(false); }, [index]);
   const commit = (status: AttStatus, minutes: number | null = null) => {
     if (!current || leaving) return;
+    setPartialOpen(false);
     onMark(current.id, status, minutes);
     setLeaving(status === "out" || status === "excused" ? -1 : 1);
     setTimeout(() => { setLeaving(0); setDx(0); setIndex(index + 1); }, 200);
@@ -420,53 +485,119 @@ function SwipeMode({ swimmers, index, setIndex, onMark, onDetail, max }: {
 // ---------------------------------------------------------------------------
 // Tick list mode
 // ---------------------------------------------------------------------------
-function TickMode({ swimmers, onMark, onDetail, max }: { swimmers: AttSwimmer[]; onMark: (id: string, status: AttStatus, minutes?: number | null) => void; onDetail: DetailFn; max: number }) {
+function TickMode({ swimmers, onMark, onDetail, max, columns = false, busy = false }: {
+  swimmers: AttSwimmer[]; onMark: (id: string, status: AttStatus, minutes?: number | null) => void; onDetail: DetailFn; max: number;
+  /** Two lists side by side, split at half way (down then across). */
+  columns?: boolean;
+  /** Finish session is saving: the keys wait. */
+  busy?: boolean;
+}) {
   const [moreFor, setMoreFor] = useState<string | null>(null);
   const [minsFor, setMinsFor] = useState<string | null>(null);
   const toggleMore = (id: string) => { setMinsFor(null); setMoreFor(moreFor === id ? null : id); };
+
+  // Keys and the current-row outline are for a mouse and keyboard only, so a phone looks as before.
+  const keys = useMemo(isMouseDevice, []);
+  const firstUnmarked = () => (swimmers.find(s => s.status === null) ?? swimmers[0])?.id ?? null;
+  const [cur, setCur] = useState<string | null>(() => (keys ? firstUnmarked() : null));
+  useEffect(() => { if (keys && (!cur || !swimmers.some(s => s.id === cur))) setCur(firstUnmarked()); });
+  // Moving by key brings the row into view and puts focus on its first button, so the
+  // focus ring and the outline agree and a screen reader announces the swimmer.
+  // Focus goes to the row itself, never a mark button, so Space or Enter after a key move can't mark anyone.
+  const focusRow = (id: string) => {
+    const row = document.querySelector<HTMLElement>(`[data-reg-id="${CSS.escape(id)}"]`);
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "nearest" });
+  };
+  const scrollFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cur || scrollFor.current !== cur) return;
+    scrollFor.current = null;
+    focusRow(cur);
+  }, [cur]);
+  // Part session opened with P: picking minutes (or Esc) closes the row's panel and moves on.
+  const partByKey = useRef<string | null>(null);
+  const ids = swimmers.map(s => s.id);
+  const nextId = (id: string) => { const i = ids.indexOf(id); return i >= 0 && i < ids.length - 1 ? ids[i + 1] : id; };
+  const move = (id: string) => { scrollFor.current = id; setCur(id); };
+  useRegisterKeys({
+    ids, currentId: cur, enabled: keys, paused: busy,
+    statusOf: id => swimmers.find(s => s.id === id)?.status ?? null,
+    onMove: move,
+    onMark: (id, status) => onMark(id, status),
+    onPart: id => { partByKey.current = id; setCur(id); setMoreFor(id); setMinsFor(id); },
+  });
+  // A click elsewhere closes just the minutes picker (the panel stays, as with the mouse).
+  // Esc after P closes the whole panel and returns focus to the row.
+  const closeMins = (reason: "escape" | "outside") => {
+    const byKey = partByKey.current;
+    partByKey.current = null;
+    setMinsFor(null);
+    if (byKey && reason === "escape") { setMoreFor(null); focusRow(byKey); }
+  };
+  const pickMins = (id: string, m: number) => {
+    const byKey = partByKey.current === id;
+    partByKey.current = null;
+    setMinsFor(null);
+    if (byKey) setMoreFor(null);
+    onMark(id, "partial", m);
+    if (byKey) move(nextId(id));
+  };
+  const showCur = keys && readShortcutsOn();
+
+  const row = (s: AttSwimmer) => {
+    const open = moreFor === s.id;
+    const isCur = showCur && cur === s.id;
+    return (
+      <li key={s.id} className={"reg-row" + (isCur ? " cur" : "")} aria-current={isCur ? "true" : undefined}
+        data-reg-id={keys ? s.id : undefined} tabIndex={keys ? -1 : undefined}
+        onClick={keys ? () => { if (cur !== s.id) setCur(s.id); } : undefined}
+        onFocus={keys ? () => { if (cur !== s.id) setCur(s.id); } : undefined}>
+        <span className="reg-who">
+          <span className="reg-name">{s.full_name}</span>
+          <span className={"reg-sub" + (s.status === "partial" ? " part" : "")}>{rowDetail(s, max)}</span>
+        </span>
+        <button
+          type="button"
+          className={"reg-mark" + (s.status === "out" ? " out" : s.status === "excused" ? " excused" : "")}
+          aria-pressed={s.status === "out"}
+          aria-label={`${s.full_name}: ${s.status === "excused" ? "excused, change to out" : "out"}`}
+          onClick={() => { if (s.status !== "out") onMark(s.id, "out"); }}
+        >{s.status === "excused" ? "Exc" : "Out"}</button>
+        <button
+          type="button"
+          className={"reg-mark" + (s.status === "in" ? " in" : s.status === "partial" ? " partial" : "")}
+          aria-pressed={s.status === "in"}
+          aria-label={`${s.full_name}: ${s.status === "partial" ? `${statusWord(s)}, change to in` : "in"}`}
+          onClick={() => { if (s.status !== "in") onMark(s.id, "in"); }}
+        >{s.status === "partial" ? markLabel(s) : "In"}</button>
+        <button type="button" className="reg-more" aria-expanded={open} aria-label={`More for ${s.full_name}`} onClick={() => toggleMore(s.id)}>
+          <span aria-hidden="true">⋮</span>
+        </button>
+        {open && (
+          <div className="reg-panel">
+            <div className="seg seg-2">
+              <button type="button" className={"seg-btn" + (s.status === "excused" ? " on" : "")} aria-pressed={s.status === "excused"} onClick={() => { setMinsFor(null); onMark(s.id, "excused"); }}>Excused</button>
+              <button type="button" className={"seg-btn" + (s.status === "partial" ? " on" : "")} aria-pressed={s.status === "partial"} aria-expanded={minsFor === s.id} onClick={() => { partByKey.current = null; setMinsFor(minsFor === s.id ? null : s.id); }}>Part session</button>
+            </div>
+            {minsFor === s.id && <MinutesPicker onPick={m => pickMins(s.id, m)} onClose={closeMins} max={max} autoFocus={partByKey.current === s.id} />}
+            {s.status
+              ? <Details key={s.id} s={s} onDetail={onDetail} />
+              : <p className="hint">Mark the swimmer first to add a lane, distance or note.</p>}
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  if (!columns) return <ul className="reg-list">{swimmers.map(row)}</ul>;
+  const half = Math.ceil(swimmers.length / 2);
   return (
-    <ul className="reg-list">
-      {swimmers.map(s => {
-        const open = moreFor === s.id;
-        return (
-          <li key={s.id} className="reg-row">
-            <span className="reg-who">
-              <span className="reg-name">{s.full_name}</span>
-              <span className={"reg-sub" + (s.status === "partial" ? " part" : "")}>{rowDetail(s, max)}</span>
-            </span>
-            <button
-              type="button"
-              className={"reg-mark" + (s.status === "out" ? " out" : s.status === "excused" ? " excused" : "")}
-              aria-pressed={s.status === "out"}
-              aria-label={`${s.full_name}: ${s.status === "excused" ? "excused, change to out" : "out"}`}
-              onClick={() => { if (s.status !== "out") onMark(s.id, "out"); }}
-            >{s.status === "excused" ? "Exc" : "Out"}</button>
-            <button
-              type="button"
-              className={"reg-mark" + (s.status === "in" ? " in" : s.status === "partial" ? " partial" : "")}
-              aria-pressed={s.status === "in"}
-              aria-label={`${s.full_name}: ${s.status === "partial" ? `${statusWord(s)}, change to in` : "in"}`}
-              onClick={() => { if (s.status !== "in") onMark(s.id, "in"); }}
-            >{s.status === "partial" ? markLabel(s) : "In"}</button>
-            <button type="button" className="reg-more" aria-expanded={open} aria-label={`More for ${s.full_name}`} onClick={() => toggleMore(s.id)}>
-              <span aria-hidden="true">⋮</span>
-            </button>
-            {open && (
-              <div className="reg-panel">
-                <div className="seg seg-2">
-                  <button type="button" className={"seg-btn" + (s.status === "excused" ? " on" : "")} aria-pressed={s.status === "excused"} onClick={() => { setMinsFor(null); onMark(s.id, "excused"); }}>Excused</button>
-                  <button type="button" className={"seg-btn" + (s.status === "partial" ? " on" : "")} aria-pressed={s.status === "partial"} aria-expanded={minsFor === s.id} onClick={() => setMinsFor(minsFor === s.id ? null : s.id)}>Part session</button>
-                </div>
-                {minsFor === s.id && <MinutesPicker onPick={m => { setMinsFor(null); onMark(s.id, "partial", m); }} onClose={() => setMinsFor(null)} max={max} />}
-                {s.status
-                  ? <Details key={s.id} s={s} onDetail={onDetail} />
-                  : <p className="hint">Mark the swimmer first to add a lane, distance or note.</p>}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="reg-cols">
+      <ul className="reg-list">{swimmers.slice(0, half).map(row)}</ul>
+      <ul className="reg-list">{swimmers.slice(half).map(row)}</ul>
+    </div>
   );
 }
 
@@ -546,23 +677,31 @@ const statusWord = (s: AttSwimmer) =>
 // ---------------------------------------------------------------------------
 // 15 / 30 / 45 / other minutes — a plain tap, never a long-press
 // ---------------------------------------------------------------------------
-function MinutesPicker({ onPick, onClose, max }: { onPick: (m: number) => void; onClose: () => void; max: number }) {
+function MinutesPicker({ onPick, onClose, max, autoFocus = false }: { onPick: (m: number) => void; onClose: (reason: "escape" | "outside") => void; max: number; autoFocus?: boolean }) {
   const [other, setOther] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  const otherBox = useRef<HTMLInputElement>(null);
+  // Opened with the P key: start in "Other minutes", so typing a number and Enter sets it.
+  useEffect(() => { if (autoFocus) otherBox.current?.focus(); }, [autoFocus]);
+  // Closes on Esc, or on a click outside it. A click, not a pointer-down: closing on
+  // pointer-down shifted the layout under the pointer, so the click landed elsewhere.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    const onDown = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current("escape"); };
+    const onClick = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) closeRef.current("outside"); };
     addEventListener("keydown", onKey);
-    const t = setTimeout(() => addEventListener("pointerdown", onDown, true), 0);
-    return () => { removeEventListener("keydown", onKey); removeEventListener("pointerdown", onDown, true); clearTimeout(t); };
-  }, [onClose]);
+    const t = setTimeout(() => addEventListener("click", onClick, true), 0);
+    return () => { removeEventListener("keydown", onKey); removeEventListener("click", onClick, true); clearTimeout(t); };
+  }, []);
   const otherN = parseInt(other, 10);
   return (
     <div className="mins-picker" ref={box} role="group" aria-label="Minutes attended">
       {[15, 30, 45, 60, 75, 90].filter(m => m < max).slice(0, 4).map(m => <button key={m} type="button" className="btn small" onClick={() => onPick(m)}>{m}m</button>)}
       <form className="mins-other" onSubmit={e => { e.preventDefault(); if (Number.isFinite(otherN) && otherN >= 0) onPick(Math.min(max, otherN)); }}>
-        <input type="number" inputMode="numeric" min={0} max={max} placeholder={`Other (≤${max})`} aria-label="Other minutes" value={other} onChange={e => setOther(e.target.value)} />
+        <input ref={otherBox} type="number" inputMode="numeric" min={0} max={max} placeholder={`Other (≤${max})`} aria-label="Other minutes" value={other} onChange={e => setOther(e.target.value)} />
         <button type="submit" className="btn small" disabled={!Number.isFinite(otherN) || otherN < 0 || otherN > max}>Set</button>
+        {Number.isFinite(otherN) && otherN > max && <span className="mins-warn" role="alert">Up to {max} minutes</span>}
       </form>
     </div>
   );
