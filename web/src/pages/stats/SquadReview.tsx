@@ -10,6 +10,7 @@ import {
 import { fmtDate, todayLocal } from "../../lib/util";
 import { StatsBack } from "./StatsHub";
 import { SortTh, useSort } from "../../lib/useSort";
+import { useMinWidth } from "../../lib/device";
 
 export default function SquadReview() {
   const { club } = useClub();
@@ -18,6 +19,7 @@ export default function SquadReview() {
   const [month, setMonth] = useState<string | null>(null);
   const [metricKey, setMetric] = useState<string>("attendance_pct");
   const [mode, setMode] = useState<"squads" | "trend">("squads");
+  const wide = useMinWidth(1280);
   const [squadId, setSquadId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -69,11 +71,42 @@ export default function SquadReview() {
     setTimeout(done, 30000);
   };
 
+  // Exports sit in the side column on wide screens and after the results below 1280px,
+  // so DOM (Tab and screen-reader) order always matches what is on screen.
+  const exportCard = (
+    <section className="card no-print">
+      <div className="btn-row">
+        <button type="button" className="btn" onClick={downloadCsv} disabled={!rows.length}>Download CSV</button>
+        <button type="button" className="btn" onClick={print} disabled={!rows.length}>Print / PDF summary</button>
+      </div>
+      {notice && <p className="msg error" role="alert">{notice}</p>}
+      <p className="hint">Exports are squad totals only — no swimmer is named — so they can go to club admins and parents.</p>
+      <details className="defs">
+        <summary>How each figure is worked out</summary>
+        <dl>
+          <dt>Swimmers</dt><dd>Squad members during the month (squad history where recorded, otherwise current squad).</dd>
+          <dt>Sessions attended</dt><dd>In = 1, Partial = minutes attended ÷ session length, Out = 0. Excused is left out. Session length comes from the weekly timetable, or the start and finish entered for a session that isn't timetabled.</dd>
+          <dt>Attendance %</dt><dd>Sessions attended ÷ sessions that count (In, Out and Partial marks) for squad members that month. Sessions = distinct registers.</dd>
+          <dt>Hours trained</dt><dd>In = the whole session, Partial = the minutes attended, Out = 0, Excused left out. Shown as the squad total and per swimmer who attended.</dd>
+          <dt>PBs</dt><dd>Swims flagged PB, or faster than the swimmer's previous best in that event and course.</dd>
+          <dt>Median time gain %</dt><dd>For swims with an earlier best in the same event and course: (previous best − time) ÷ previous best. Negative = slower than best. Shown with the number of swims (n); treat n &lt; 5 with caution.</dd>
+          <dt>Skill score</dt><dd>Average of status entries (swimmer and squad feedback) that month: Not discussed 0, Started 1, Developing 2, Embedded 3.</dd>
+          <dt>Skill steps up / down</dt><dd>Criteria whose latest status this month is higher / lower than their last status before the month.</dd>
+          <dt>Developing/Embedded %</dt><dd>Share of status entries at Developing or Embedded — used as the feedback tone. Free-text notes are counted but not scored.</dd>
+          <dt>Squad drills</dt><dd>Distinct drills named in squad feedback that month.</dd>
+          <dt>Frozen / live</dt><dd>Closed months are frozen at month-end so shared reports don't change; the current month is live.</dd>
+        </dl>
+      </details>
+    </section>
+  );
+
   return (
     <>
       <StatsBack />
       <div className="page-head"><h1><span aria-hidden="true">📅</span> Monthly squad review</h1><p className="dim">Attendance, race times, skills and feedback by squad, month on month</p></div>
 
+      <div className="stats-layout">
+      <aside className="stats-side" aria-label="Filters">
       <section className="card">
         <ClubPicker />
         <div className="field-pair">
@@ -93,38 +126,19 @@ export default function SquadReview() {
             <select id="sqr-squad" value={squadId ?? ""} onChange={e => setSquadId(e.target.value)}>{squads.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></>
         )}
       </section>
+      {wide && exportCard}
+      </aside>
 
+      <div className="stats-main">
       {q.isLoading && <p className="dim">Loading…</p>}
       {q.error && <section className="card"><p className="dim">{q.error instanceof ReviewNotInstalled ? q.error.message : "Couldn't load the review: " + (q.error as Error).message}</p></section>}
       {q.data && !rows.length && <section className="card"><p className="dim">No squads you can see in this club.</p></section>}
       {rows.length > 0 && month && (mode === "squads"
         ? <BySquad rows={rows} month={month} metricKey={metricKey} club={club!} />
         : <Trend rows={rows} squadId={squadId} metricKey={metricKey} club={club!} />)}
-
-      <section className="card no-print">
-        <div className="btn-row">
-          <button type="button" className="btn" onClick={downloadCsv} disabled={!rows.length}>Download CSV</button>
-          <button type="button" className="btn" onClick={print} disabled={!rows.length}>Print / PDF summary</button>
-        </div>
-        {notice && <p className="msg error" role="alert">{notice}</p>}
-        <p className="hint">Exports are squad totals only — no swimmer is named — so they can go to club admins and parents.</p>
-        <details className="defs">
-          <summary>How each figure is worked out</summary>
-          <dl>
-            <dt>Swimmers</dt><dd>Squad members during the month (squad history where recorded, otherwise current squad).</dd>
-            <dt>Sessions attended</dt><dd>In = 1, Partial = minutes attended ÷ session length, Out = 0. Excused is left out. Session length comes from the weekly timetable, or the start and finish entered for a session that isn't timetabled.</dd>
-            <dt>Attendance %</dt><dd>Sessions attended ÷ sessions that count (In, Out and Partial marks) for squad members that month. Sessions = distinct registers.</dd>
-            <dt>Hours trained</dt><dd>In = the whole session, Partial = the minutes attended, Out = 0, Excused left out. Shown as the squad total and per swimmer who attended.</dd>
-            <dt>PBs</dt><dd>Swims flagged PB, or faster than the swimmer's previous best in that event and course.</dd>
-            <dt>Median time gain %</dt><dd>For swims with an earlier best in the same event and course: (previous best − time) ÷ previous best. Negative = slower than best. Shown with the number of swims (n); treat n &lt; 5 with caution.</dd>
-            <dt>Skill score</dt><dd>Average of status entries (swimmer and squad feedback) that month: Not discussed 0, Started 1, Developing 2, Embedded 3.</dd>
-            <dt>Skill steps up / down</dt><dd>Criteria whose latest status this month is higher / lower than their last status before the month.</dd>
-            <dt>Developing/Embedded %</dt><dd>Share of status entries at Developing or Embedded — used as the feedback tone. Free-text notes are counted but not scored.</dd>
-            <dt>Squad drills</dt><dd>Distinct drills named in squad feedback that month.</dd>
-            <dt>Frozen / live</dt><dd>Closed months are frozen at month-end so shared reports don't change; the current month is live.</dd>
-          </dl>
-        </details>
-      </section>
+      {!wide && exportCard}
+      </div>
+      </div>
 
       {rows.length > 0 && <PrintSheet club={club!} rows={exportRows()} trend={mode === "trend"} month={month} />}
     </>

@@ -2,6 +2,10 @@
 
 The version shown in the app footer comes from `package.json`. Bump it when a release goes out and add a line here.
 
+## Unreleased — Statistics filters in a left column on a computer (A-128 part 2)
+- **A-128 part 2: on screens 1280px and wider, Swimmer comparison, Regression analysis and Monthly squad review show their filters in a left column that stays in view while you scroll.** The charts and tables sit beside it. On Monthly squad review the Download CSV and Print / PDF summary buttons move into that column too.
+- Phones and smaller screens look as before. Printing is unchanged.
+
 ## Unreleased — Home panels in 3 columns, with sizes (A-129)
 - A-129: Home shows 3 columns at 1440px and wider and 2 from 1100px. On screens 1100px and wider, panels can be set to S, M or L with the Customise button on Home; Reset clears the sizes.
 
